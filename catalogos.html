@@ -877,7 +877,12 @@ var CATS = [
   {id:'DEFECTO', tab:'Defectos', tabla:'cat_defectos', def:true, der:false,
    sub:'Defectos que se hallan en la muestra auditada, agrupados por defecto principal y sus variantes.'},
   {id:'DERIVADO', tab:'Derivados', tabla:'cat_defectos', def:true, der:true,
-   sub:'Defectos hallados al revisar el lote completo, fuera de la muestra: segundas, contaminado, falla de tela, zurcido…'}
+   sub:'Defectos hallados al revisar el lote completo, fuera de la muestra: segundas, contaminado, falla de tela, zurcido…'},
+  /* Va al final: el código usa CATS[5] para Defectos. */
+  {id:'DESPERSONAL', tab:'Personal de Desarrollo', tabla:'publico_des_personal', k:'nombre', x:'roles',
+   lk:'Nombre y apellido', lx:'Rol', ayudaX:'ANALISTA, EJECUTIVA, MODELISTA, CORTADOR, COSTURERA, AUDITORA DE MUESTRAS o TALLER',
+   sub:'Personas que se eligen en el WIP de Muestras, Contramuestras y Encogimiento. Varios roles van separados por coma. Para un cortador: código y nombre, por ejemplo A999 JUAN PEREZ.',
+   reg:'registro(s) del WIP ya guardados', hist:'Lo ya guardado en el WIP y en Contramuestras con'}
 ];
 
 var DATOS = {};            // tabla -> filas
@@ -989,7 +994,7 @@ function pintarTabs(){
   });
   var tot = 0; CATS.forEach(function(c){ if (!c.der) tot += (DATOS[c.tabla] || []).length; });
   var u = usuario();
-  $('hstate').innerHTML = (u ? esc(u) + '<br>' : '') + fmt(tot) + ' registros en 6 catálogos';
+  $('hstate').innerHTML = (u ? esc(u) + '<br>' : '') + fmt(tot) + ' registros en 7 catálogos';
 }
 
 /* ================= catálogos simples ================= */
@@ -1189,13 +1194,13 @@ function editarSimple(x){
       .then(function(r){ return recargar(c.tabla).then(function(){ return r; }); })
       .then(function(r){
         cerrarVentana(); pintarTabs(); pintarTabla();
-        aviso('lMsg', 'ok', 'Modificado.' + (r.actualizadas ? ' Se actualizaron ' + fmt(r.actualizadas) + ' registro(s) de auditorías ya guardadas.' : ''));
+        aviso('lMsg', 'ok', 'Modificado.' + (r.actualizadas ? ' Se actualizaron ' + fmt(r.actualizadas) + ' ' + (c.reg || 'registro(s) de auditorías ya guardadas') + '.' : ''));
       }, function(e){ $('vGuardar').disabled = false; vMsg('bad', e.message); });
   }, function(){
     var n = U($('eK').value);
     vAviso(n && n !== U(antes)
-      ? 'Vas a cambiar «' + esc(antes) + '» por «' + esc(n) + '». Las auditorías ya guardadas con «' + esc(antes) +
-        '» <b>pasarán solas al nombre nuevo</b>. Puede tardar unos segundos.' : '');
+      ? 'Vas a cambiar «' + esc(antes) + '» por «' + esc(n) + '». ' + (c.hist || 'Las auditorías ya guardadas con') + ' «' + esc(antes) +
+        '» <b>' + (c.hist ? 'pasará solo' : 'pasarán solas') + ' al nombre nuevo</b>. Puede tardar unos segundos.' : '');
   });
 }
 
@@ -1565,7 +1570,7 @@ function arrancar(){
   cargarYMostrar();
 }
 function cargarYMostrar(){
-  var tablas = ['cat_personal','cat_talleres','cat_destinos','cat_clientes','cat_lineas','cat_defectos'];
+  var tablas = ['cat_personal','cat_talleres','cat_destinos','cat_clientes','cat_lineas','cat_defectos','publico_des_personal'];
   Promise.all(tablas.map(function(t){ return recargar(t); }))
     .then(function(){ mostrarError(''); pintarTabs(); pintarVista(); },
           function(e){

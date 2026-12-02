@@ -59,3 +59,6 @@ Según las entradas por el portal de los últimos 30 días al 21/10/2026: 13 per
 ## Pendientes vistos al escribir esto (21/10/2026)
 - `registro.html` lee la vista `publico_alias_personal`, que no existe en la base.
 - Quedan nombres heredados del Apps Script: la pasarela `jsonp(...)` con acciones guardar, editar y anular. Si se llega por ese camino, sale "Esta acción ya no está disponible".
+
+## Botones por persona (desde el 02/12/2026)
+Bloque `lives-botones` (id `lsBotJs`) en `registro.html`, `programas/subir.html`, `programas/index.html`, `catalogos.html`; cada pantalla declara sus botones en `window.LS_BOT`. Códigos `CAT-`, `DIG-`, `PRG-` en `registra_herramientas` (modo `boton`); quién los tiene, en `bot_permisos`; puerta `bot_api`. Se manejan en el Administrador de usuarios. Mientras `libre_hoy` sea verdadero solo anotan el uso, no bloquean. Es candado de pantalla: lo que guarda conserva además su permiso. Si se cambia el texto, id u `onclick` de un botón, revisar su selector.

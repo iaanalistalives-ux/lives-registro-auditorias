@@ -67,4 +67,4 @@ Bloque `lives-botones` (id `lsBotJs`) en `registro.html`, `programas/subir.html`
 `registro.html` se abre en una ventana desde `lives-dashboards-calidad/index.html` (botón «+ Registrar»). Expone `lsSinGuardar()` y `lsGuardados()`, que esa ventana consulta al cerrar. Guardar no cambió.
 
 ## Subir programas dentro de la consulta (03/12/2026)
-`programas/index.html` lleva «+ Subir archivos» (bloque lives-subir): abre `subir.html` en una ventana y al cerrar se vuelve a leer. Sale solo con `prog_puede_subir()` (interruptor `prog`). `subir.html` expone `lsTrabajoPendiente` (archivo leído sin publicar). Publicar no cambió; el link directo sigue.
+`programas/index.html` lleva «+ Subir archivos» (bloque lives-subir): abre `subir.html` en una ventana y al cerrar se vuelve a leer. Sale solo con `prog_puede_subir()` (interruptor `prog`). En celular no le sale a nadie (solo PC). `subir.html` expone `lsTrabajoPendiente` (archivo leído sin publicar). Publicar no cambió; el link directo sigue.

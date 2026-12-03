@@ -1458,6 +1458,8 @@ html[data-tema="oscuro"] #lsSubV .lsSubTop{background:#112A25;border-color:#2443
 html[data-tema="oscuro"] #lsSubV .lsSubTop button{background:#112A25;border-color:#2F524A;color:#7FD1B4}
 html[data-tema="oscuro"] #lsSubV .lsSubP{color:#F0B429}
 @media(max-width:700px){#lsSubV{padding:0}#lsSubV .lsSubCaja{border-radius:0}#lsSubV .lsSubTop button{min-height:44px}}
+/* pedido de Christian (03/12/2026): en celular no le sale a nadie, tampoco con el celular echado */
+@media(max-width:700px),(max-height:500px) and (pointer:coarse){html.lsSubSi .lsSubBtn{display:none!important}}
 @media print{#lsSubV,.lsSubBtn{display:none!important}}
 </style>
 <div id="lsSubV" role="dialog" aria-modal="true" aria-label="Subir programas"><div class="lsSubCaja"><div class="lsSubTop"><span class="lsSubT">Subir programas</span>

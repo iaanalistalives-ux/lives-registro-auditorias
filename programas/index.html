@@ -788,6 +788,7 @@ padding:8px 14px;cursor:pointer;border:1px solid var(--warm);background:#fff;col
       <button id="vTarj" class="active">Tarjetas</button>
       <button id="vTabla">Tabla</button>
     </div>
+    <button type="button" class="btn primary lsSubBtn" id="bSubir">+ Subir archivos</button>
     <button class="btn fbtn" id="fbtn">Filtros</button>
     <div class="fpanel" id="fpanel">
       <select id="fTaller"><option value="">Todos los talleres</option></select>
@@ -1410,6 +1411,11 @@ document.getElementById('btnLimpiar').addEventListener('click', function(){
 });
 document.getElementById('btnExcel').addEventListener('click', descargar);
 document.getElementById('btnRefresh').addEventListener('click', function(){ arrancar(true); });
+/* Botón «+ Subir archivos»: sale solo si la base da el permiso (prog_puede_subir). Al cerrar la ventana se vuelve a leer. */
+window.lsSubirFin = function(){ DATA = {}; arrancar(true); };
+fetch(SB_URL + '/rest/v1/rpc/prog_puede_subir', {method:'POST', headers:{apikey:SB_KEY, 'Content-Type':'application/json'}, body:'{}'})
+  .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+  .then(function(si){ document.documentElement.classList.toggle('lsSubSi', si === true); })['catch'](function(){});
 
 var anchoPrev = esMovil();
 window.addEventListener('resize', function(){
@@ -1432,6 +1438,56 @@ if(false){   /* v4: abre también sin sesión */
 <style id="lsSbCss">@media screen{[data-ls-sin-barra]{display:none!important}}.lsSinBarra{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 12px;padding:8px 16px 0;font-family:Calibri,Arial,sans-serif;font-size:13px;line-height:1.35}.lsSinBarra,.lsSinBarra *{color:#0E3B36!important;opacity:1!important}.lsSinBarra a,.lsSinBarra button{color:#0F7A5A!important;background:#fff!important;border:1.5px solid #0F7A5A!important;border-radius:8px;padding:5px 12px;font-weight:700;text-decoration:none;cursor:pointer;margin:0}@media print{.lsSinBarra{display:none!important}}</style>
 <script id="lsSbJs">(function(){try{var h=document.querySelector(".header");if(!h)return;h.setAttribute("data-ls-sin-barra","");var m=[];["hstate"].forEach(function(i){var e=document.getElementById(i);if(e&&h.contains(e))m.push(e);});Array.prototype.forEach.call(h.querySelectorAll("a,button,select,input"),function(e){if(!m.some(function(x){return x===e||x.contains(e);}))m.push(e);});m=m.filter(function(e){return !m.some(function(x){return x!==e&&x.contains(e);});});if(!m.length)return;m.sort(function(a,b){return a.compareDocumentPosition(b)&4?-1:1;});var b=document.createElement("div");b.className="lsSinBarra";m.forEach(function(e){b.appendChild(e);});h.parentNode.insertBefore(b,h);}catch(e){}})();</script>
 <!-- ===== fin lives-sin-barra v1 ===== -->
+
+<!-- ===== lives-subir v1 · 2026-12-03 · la pantalla de subir se abre en una ventana dentro de la consulta. La pantalla llama
+     pone la clase lsSubSi en <html> si la base da permiso: sin permiso el botón no se ve (y la base igual rechaza). ===== -->
+<style id="lsSubCss">
+.lsSubBtn{display:none!important}
+html.lsSubSi .lsSubBtn{display:inline-flex!important;align-items:center}
+#lsSubV{position:fixed;inset:0;z-index:5000;background:rgba(14,59,54,.55);display:none;padding:2vh 2vw}
+#lsSubV.on{display:flex}
+#lsSubV .lsSubCaja{flex:1;min-width:0;display:flex;flex-direction:column;background:#F1F6F4;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+#lsSubV .lsSubTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:#fff;border-bottom:1px solid #E3ECE9;font:700 14px Calibri,Arial,sans-serif;color:#0E3B36}
+#lsSubV .lsSubT{flex:1;min-width:0}
+#lsSubV .lsSubP{display:none;align-items:center;gap:8px;flex-wrap:wrap;color:#B45309}
+#lsSubV .lsSubP.on{display:flex}
+#lsSubV .lsSubTop button{font:700 14px Calibri,Arial,sans-serif;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid #D5E0DC;background:#fff;color:#0F7A5A;cursor:pointer}
+#lsSubV iframe{flex:1;width:100%;border:0;background:#F1F6F4}
+html[data-tema="oscuro"] #lsSubV .lsSubCaja,html[data-tema="oscuro"] #lsSubV iframe{background:#0A1C19}
+html[data-tema="oscuro"] #lsSubV .lsSubTop{background:#112A25;border-color:#24433C;color:#E3ECE9}
+html[data-tema="oscuro"] #lsSubV .lsSubTop button{background:#112A25;border-color:#2F524A;color:#7FD1B4}
+html[data-tema="oscuro"] #lsSubV .lsSubP{color:#F0B429}
+@media(max-width:700px){#lsSubV{padding:0}#lsSubV .lsSubCaja{border-radius:0}#lsSubV .lsSubTop button{min-height:44px}}
+@media print{#lsSubV,.lsSubBtn{display:none!important}}
+</style>
+<div id="lsSubV" role="dialog" aria-modal="true" aria-label="Subir programas"><div class="lsSubCaja"><div class="lsSubTop"><span class="lsSubT">Subir programas</span>
+<span class="lsSubP" id="lsSubP">¿Salir sin guardar? <button type="button" id="lsSubNo">Seguir aquí</button><button type="button" id="lsSubSi">Salir</button></span>
+<button type="button" id="lsSubX">✕ Cerrar</button></div><iframe id="lsSubF" title="Subir programas"></iframe></div></div>
+<script id="lsSubJs">(function(){
+  'use strict';
+  var v=document.getElementById('lsSubV'),f=document.getElementById('lsSubF'),p=document.getElementById('lsSubP'),foco=null;
+  function pend(){try{var w=f.contentWindow;return typeof w.lsTrabajoPendiente==='function'&&!!w.lsTrabajoPendiente();}catch(e){return false;}}
+  function cerrar(forzar){
+    if(!forzar&&pend()){p.classList.add('on');return;}
+    p.classList.remove('on');v.classList.remove('on');f.src='about:blank';document.body.style.overflow='';
+    if(foco)try{foco.focus();}catch(e){}
+    try{if(window.lsSubirFin)window.lsSubirFin();}catch(e){}
+  }
+  window.LSSUBIR={
+    abrir:function(){
+      var u=new URL('subir.html',location.href),q='';try{q=new URLSearchParams(location.search).get('usuario')||'';}catch(e){}
+      if(q)u.searchParams.set('usuario',q);
+      foco=document.activeElement;p.classList.remove('on');f.src=u.toString();v.classList.add('on');document.body.style.overflow='hidden';
+    }};
+  /* mientras la ventana está abierta no sale el aviso de versión nueva de esta pantalla */
+  window.lsTrabajoPendiente=function(){return v.classList.contains('on');};
+  document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.lsSubBtn'))window.LSSUBIR.abrir();});
+  document.getElementById('lsSubX').onclick=function(){cerrar(false);};
+  document.getElementById('lsSubSi').onclick=function(){cerrar(true);};
+  document.getElementById('lsSubNo').onclick=function(){p.classList.remove('on');};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&v.classList.contains('on'))cerrar(false);});
+})();</script>
+<!-- ===== fin lives-subir v1 ===== -->
 
 <!-- ===== lives-tema v1 (final) · 2026-10-14 (paleta Petróleo v1.1) · modo oscuro opcional para quien lo quiera. Va antes de </body>.
      Cómo decide: si la persona eligió con el botón 🌙/☀️ (en la barra de filtros; en pantallas sin barra, al pie), manda su elección, guardada en ese equipo

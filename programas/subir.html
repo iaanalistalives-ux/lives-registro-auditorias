@@ -1139,6 +1139,8 @@ function cargarEstado(){
 /* ================= FLUJO POR TIPO ================= */
 
 var LEIDO = {COSTURA:null, ACABADO:null};
+/* Archivo leído y sin publicar: lo consulta la ventana «+ Subir archivos» al cerrar */
+window.lsTrabajoPendiente = function(){ return ['COSTURA','ACABADO'].some(function(t){ return LEIDO[t] && !LEIDO[t].publicado; }); };
 
 function conectar(tipo){
   var drop = document.getElementById('drop' + tipo);
@@ -1370,6 +1372,7 @@ function publicar(tipo){
     p_token: out.envio
   }).then(function(r){
     if(!r || !r.ok) throw new Error('respuesta inesperada de la base de datos');
+    out.publicado = true;
     return cargarEstado(), r;
   }).then(function(r){
     msg.innerHTML = '<b style="color:#0F7A5A">Publicado' + (r.duplicado ? ' (ya estaba publicado)' : '') +

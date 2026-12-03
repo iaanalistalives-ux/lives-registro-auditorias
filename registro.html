@@ -5127,6 +5127,9 @@ function datosFijos(){
 ['auditor','inspector','linea','digitador','mGrupo','mEstilo','mColor','mPo'].forEach(function(id){
   $(id).addEventListener('change', function(){ guardarLocal('lives_fijo_aud', datosFijos()); });
 });
+/* Los consulta la ventana «+ Registrar» de Resultados de Auditorías (solo leen) */
+window.lsSinGuardar=function(){ return !!(pend.length || cola.some(function(i){ return i.estado==='wait'; }) || T($('op').value)); };
+window.lsGuardados=function(){ return cola.filter(function(i){ return i.estado==='ok'; }).length; };
 window.addEventListener('beforeunload', function(e){
   guardarLocal('lives_fijo_aud', datosFijos());
   guardarPend();

@@ -620,7 +620,8 @@ button,input,select{font:inherit}
 .wrap{max-width:720px;margin:0 auto;padding:0 0 120px}
 /* lo fijo arriba */
 #cab{position:sticky;top:0;z-index:30;background:var(--card);border-bottom:1px solid var(--borde);padding:8px 12px 0}
-#tipos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#tipos{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+#tipos button[data-t="CLIENTE"]{display:none}#tipos.cli button[data-t="CLIENTE"]{display:block}
 #tipos button{border:1.5px solid var(--borde);background:#fff;color:var(--slate);border-radius:10px;min-height:46px;padding:4px 2px;font-weight:700;font-size:13.5px;line-height:1.1;cursor:pointer}
 #tipos button.on{background:var(--sal);border-color:var(--sal);color:#fff}
 #tipos button:disabled{opacity:.45}
@@ -918,6 +919,9 @@ function pintarListas(){
 /* ---------------- tipo ---------------- */
 function ponerTipo(t,sinOp){
   if(!NOMBRE[t])t='LINEAS';
+  /* 10/12/2026: Cliente lo digita Athina en PC (datos de los formatos del cliente); en celular solo sale al modificar una de Cliente */
+  if(t==='CLIENTE'&&!EDIT)t='LINEAS';
+  $('tipos').classList.toggle('cli',t==='CLIENTE');
   var cambio=S.tipo!==t; S.tipo=t;
   Array.prototype.forEach.call($('tipos').children,function(b){var on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
   $('wAuditor').style.display=t==='CLIENTE'?'none':'';

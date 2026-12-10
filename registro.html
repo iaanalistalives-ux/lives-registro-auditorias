@@ -3878,6 +3878,7 @@ function guardarEdicion(){
       var it=itemPorId(id);
       if(r.ok){
         if(it){ it.etiqueta=etqD; it.msg='Corregida'; it.estado='ok'; }
+        window.__lsCorr=(window.__lsCorr||0)+1;
         $('hGuardar').className='hint ok'; $('hGuardar').textContent='Corregida: '+etqD+' · '+(r.resultado||'');
       } else {
         if(it){ it.estado='err'; it.msg=r.error||'no se pudo corregir'; }
@@ -3927,6 +3928,7 @@ function guardarEdicion(){
     var it=itemPorId(id);
     if(r&&r.ok){
       if(it){ it.etiqueta=etq; it.msg='Corregida'; it.estado='ok'; }
+      window.__lsCorr=(window.__lsCorr||0)+1;
     }
     else if(it){ it.estado='err'; it.msg=(r&&r.error)||'no se pudo corregir'; }
     pintarLog();
@@ -5131,7 +5133,18 @@ function datosFijos(){
 });
 /* Los consulta la ventana «+ Registrar» de Resultados de Auditorías (solo leen) */
 window.lsSinGuardar=function(){ return !!(pend.length || cola.some(function(i){ return i.estado==='wait'; }) || T($('op').value)); };
-window.lsGuardados=function(){ return cola.filter(function(i){ return i.estado==='ok'; }).length; };
+window.lsGuardados=function(){ return cola.filter(function(i){ return i.estado==='ok'; }).length + (window.__lsCorr||0); };
+/* 10/12/2026: «Modificar» de Auditorías de Planta abre esta pantalla con ?editar=<id> y carga esa
+   auditoría completa en el formulario (la misma corrección de «Buscar y corregir»). */
+(function(){
+  var id=''; try{ id=(new URLSearchParams(location.search).get('editar')||'').trim(); }catch(e){}
+  if(!/^A\d{12}-\d{3}$/.test(id)) return;
+  var n=0, r=setInterval(function(){
+    if(++n>60){ clearInterval(r); return; }
+    if(!(CAT.personal && CAT.personal.length)) return;
+    clearInterval(r); editar(id);
+  }, 250);
+})();
 window.addEventListener('beforeunload', function(e){
   guardarLocal('lives_fijo_aud', datosFijos());
   guardarPend();

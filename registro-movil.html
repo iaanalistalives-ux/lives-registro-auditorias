@@ -1045,7 +1045,8 @@ function pintarPrev(){
     h+='<table><thead><tr><th>Fecha</th><th>Muestra</th><th>Def.</th><th>Resultado</th></tr></thead><tbody>'+
       r.previas.map(function(x){return '<tr><td>'+esc(fFecha(x.fecha))+'</td><td>'+esc(x.muestra)+'</td><td>'+esc(x.defectuosas)+'</td><td><b>'+esc(x.resultado)+'</b></td></tr>';}).join('')+'</tbody></table>';
   }
-  if(r.pedido>0)h+='<div class="hint">Pedido de <b>'+fmt(r.pedido)+'</b> prendas · auditadas <b>'+fmt(r.loteAcumulado)+'</b>'+(r.falta>0?(' · faltan <b>'+fmt(r.falta)+'</b>'):' · <b>pedido completo</b>')+'</div>';
+  /* En Empaque el lote son cajas: la suma de la base no son prendas, por eso no se muestra (10/12/2026) */
+  if(r.pedido>0&&S.tipo!=='EMPAQUE')h+='<div class="hint">Pedido de <b>'+fmt(r.pedido)+'</b> prendas · auditadas <b>'+fmt(r.loteAcumulado)+'</b>'+(r.falta>0?(' · faltan <b>'+fmt(r.falta)+'</b>'):' · <b>pedido completo</b>')+'</div>';
   h+='<div class="hint" style="margin-top:8px;font-weight:700;color:#0E3B36">¿Qué es esta auditoría?</div>';
   h+='<button type="button" class="op'+(S.esReaud==='NO'?' on':'')+'" data-dec="nueva">Una auditoría nueva (otras prendas del pedido)</button>';
   pend.forEach(function(x,i){

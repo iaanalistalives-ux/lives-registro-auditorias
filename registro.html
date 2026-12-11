@@ -962,7 +962,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
           <input type="text" id="servicio" autocomplete="off" placeholder="Escribe…">
           <div class="drop" id="dServicio"></div>
         </div>
-        <div class="f sm">
+        <div class="f sm" id="wDigitador" style="display:none">
           <label for="digitador">Digita</label>
           <input type="text" id="digitador" placeholder="Tu nombre">
         </div>
@@ -1412,6 +1412,22 @@ var TIPO_FIJO = (function(){
    (Athina, desde el papel) también sigue como DIGITADO. */
 function capturaDeEsteRegistro(){
   return (TIPO_FIJO==='LINEAS' || TIPO_FIJO==='SERVINSP' || TIPO_FIJO==='EMPAQUE') ? 'EN VIVO' : 'DIGITADO';
+}
+/* 11/12/2026 (Christian): ya no se escribe quién digita. Se guarda solo, con el usuario
+   que entró (sesión del portal o ?usuario=), con su nombre de Sistemas. La casilla queda
+   escondida: nadie la ve ni la cambia, y no se recuerda en el equipo. */
+function ponerDigitador(){
+  var s=null; try{ s=window.LIVES_SESION&&window.LIVES_SESION.actual(); }catch(e){}
+  var n=U((s&&s.nombre)||new URLSearchParams(location.search).get('usuario')||'');
+  if(!$('digitador')) return;
+  if(!n){ if(!ponerDigitador.n){ ponerDigitador.n=1; setTimeout(ponerDigitador,1500); setTimeout(ponerDigitador,4000); } return; }
+  if(ponerDigitador.hecho===n) return; ponerDigitador.hecho=n;
+  $('digitador').value=n;
+  fetch(SBR_URL+'/rest/v1/rpc/nombre_sistemas',{method:'POST',
+    headers:{apikey:SBR_KEY,'Content-Type':'application/json'},body:JSON.stringify({p:n})})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(o){ o=U(o); if(o && U($('digitador').value)===n) $('digitador').value=o; })
+    .catch(function(){});
 }
 function aplicarTipoFijo(){
   if(!TIPO_FIJO) return;
@@ -5181,7 +5197,7 @@ function cargarRecientes(){
  try{
   var f=leerLocal('lives_fijo_aud');
   if(f){ $('tipo').value=(f.tipo&&f.tipo!=='FINAL')?f.tipo:'LINEAS';  /* 09/11/2026: Final ya no se registra aquí */ $('auditor').value=f.auditor||'';
-         $('inspector').value=f.inspector||''; $('digitador').value=f.digitador||'';
+         $('inspector').value=f.inspector||'';
          if(f.mGrupo!==undefined){
            $('mGrupo').checked=!!f.mGrupo; $('mEstilo').checked=!!f.mEstilo;
            $('mColor').checked=!!f.mColor; $('mPo').checked=!!f.mPo;
@@ -5189,6 +5205,7 @@ function cargarRecientes(){
   var hoy=new Date();
   $('fecha').value = hoy.getFullYear()+'-'+('0'+(hoy.getMonth()+1)).slice(-2)+'-'+('0'+hoy.getDate()).slice(-2);
   aplicarTipoFijo();
+  ponerDigitador();
   aplicarTipo();
   cargarCatalogos();
   cargarOpsFilas().catch(function(){ /* se reintenta al guardar */ });

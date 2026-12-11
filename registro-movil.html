@@ -632,6 +632,13 @@ button,input,select{font:inherit}
 .opFila input{flex:1;min-width:0;font-size:22px;font-weight:700;letter-spacing:.05em;padding:8px 12px;border:1.5px solid var(--borde);border-radius:10px;background:#fff;min-height:50px}
 .opFila input:focus{outline:none;border-color:var(--sal)}
 .opFila button{border:0;background:var(--sal);color:#fff;border-radius:10px;padding:0 18px;font-weight:700;min-height:50px;cursor:pointer}
+#opSug{display:none;margin-top:6px;border:1px solid var(--borde);border-radius:10px;background:#fff;max-height:300px;overflow-y:auto}
+#opSug.on{display:block}
+#opSug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--borde);background:#fff;padding:10px 12px;min-height:48px;cursor:pointer;font:inherit;color:inherit}
+#opSug button:last-child{border-bottom:0}
+#opSug button b{font-size:17px;letter-spacing:.03em}
+#opSug button span{display:block;font-size:13px;color:var(--gris);margin-top:1px}
+#opSug .nada{padding:10px 12px;font-size:13px;color:var(--gris)}
 #opLinea{display:none;align-items:center;gap:8px;padding:8px 0 6px;font-size:15px}
 #opLinea.on{display:flex}
 #opLinea .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -655,6 +662,8 @@ nav#tabs button.falta .punto{display:block}
 .campo label{display:block;font-size:13px;font-weight:700;color:var(--pet);margin-bottom:4px}
 .campo input,.campo select{width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--borde);border-radius:10px;background:#fff;font-size:17px;color:#1F2D2A}
 .campo input:focus,.campo select:focus{outline:none;border-color:var(--sal)}
+.campo textarea{width:100%;min-height:96px;padding:10px 12px;border:1.5px solid var(--borde);border-radius:10px;background:#fff;font-size:16px;color:#1F2D2A;font-family:inherit;resize:vertical}
+.campo textarea:focus{outline:none;border-color:var(--sal)}
 .campo.mal input,.campo.mal select{border-color:var(--rojo);background:var(--rojoF)}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .num input{font-size:24px;font-weight:700;text-align:center}
@@ -755,7 +764,8 @@ nav#tabs button.falta .punto{display:block}
     <div id="opBox">
       <label for="op">OP (orden de producción)</label>
       <div class="opFila"><input id="op" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej. 25283" maxlength="12"><button type="button" id="opBtn">Buscar</button></div>
-      <div class="hint" id="opMsg">Obligatoria: grupo, estilo, color y PO salen solos de la base de OPs.</div>
+      <div id="opSug" role="listbox" aria-label="OPs de la base"></div>
+      <div class="hint" id="opMsg">Escribe la OP y elígela de la lista: grupo, estilo, color y PO salen solos de la base de OPs.</div>
     </div>
     <div id="opLinea"><span class="t" id="opTxt"></span><button type="button" id="opCambiar">Cambiar</button></div>
     <nav id="tabs" aria-label="Secciones">
@@ -819,6 +829,7 @@ nav#tabs button.falta .punto{display:block}
   <section class="panel" id="p_cierre">
     <div class="card" id="prev"></div>
     <div class="card"><div class="rot">Resultado</div><div id="resBox"></div></div>
+    <div class="card campo" id="wObs"><label for="obs">Comentarios</label><textarea id="obs" maxlength="500" placeholder="Opcional: lo que viste en el empaque"></textarea></div>
     <div class="card"><div class="rot">Resumen</div><dl id="resumen"></dl></div>
     <div class="navB"><button type="button" data-ir="defectos">‹ Anterior</button></div>
   </section>
@@ -881,8 +892,14 @@ var S=nuevo();
 var guardados=0, ocupado=false, PUEDE=null, YO='';
 function nuevo(){
   return {tipo:'LINEAS',op:'',filas:[],combo:-1,cli:[],lineas:[],fecha:hoyLima(),auditor:'',auds:[],inspector:'',linea:'',
-          cajas:'',lote:'',muestra:'',defs:[],resultado:'',esReaud:'',reprocesaDe:'',motivo:'',prev:null,tocado:false};
+          cajas:'',lote:'',muestra:'',defs:[],resultado:'',esReaud:'',reprocesaDe:'',motivo:'',obs:'',prev:null,tocado:false,porTipo:{}};
 }
+/* 11/12/2026: cada proceso (Líneas, Serv. Inspección, Empaque) guarda su propio avance: OP, lote, defectos y cierre
+   no pasan de un proceso a otro. Fecha, auditora(s), inspectora y línea sí se comparten. */
+var PROPIO=['op','filas','combo','cli','lineas','cajas','lote','muestra','defs','resultado','esReaud','reprocesaDe','motivo','obs','prev','tocado','token'];
+function propioDe(x){var o={};PROPIO.forEach(function(k){o[k]=x[k];});return o;}
+function hayTrabajo(){if(S.tocado)return true;for(var k in S.porTipo){if(S.porTipo[k]&&S.porTipo[k].tocado)return true;}return false;}
+function guardarBorrador(){if(EDIT)return;try{if(hayTrabajo())localStorage.setItem(BORR,JSON.stringify(S));else localStorage.removeItem(BORR);}catch(e){}}
 
 /* ---------------- listas ---------------- */
 function nombreDef(d){return U(d.subtipo?(d.categoria_madre+' '+d.subtipo):d.categoria_madre);}
@@ -922,17 +939,29 @@ function ponerTipo(t,sinOp){
   /* 10/12/2026: Cliente lo digita Athina en PC (datos de los formatos del cliente); en celular solo sale al modificar una de Cliente */
   if(t==='CLIENTE'&&!EDIT)t='LINEAS';
   $('tipos').classList.toggle('cli',t==='CLIENTE');
-  var cambio=S.tipo!==t; S.tipo=t;
+  var cambio=S.tipo!==t;
+  if(cambio&&!sinOp){
+    S.porTipo[S.tipo]=propioDe(S);
+    var b=nuevo(), g=S.porTipo[t]||propioDe(b);
+    PROPIO.forEach(function(k){S[k]=g[k]===undefined?b[k]:g[k];});
+    delete S.porTipo[t];S.prev=null;
+    mostrarFaltas=false;marcar([]);msg('');
+    $('op').value=S.op||'';$('lote').value=S.lote||'';$('muestra').value=S.muestra||'';$('cajas').value=S.cajas||'';$('obs').value=S.obs||'';
+    $('qdef').value='';$('defRes').innerHTML='';opSugCerrar();$('opMsg').className='hint';
+    $('opMsg').textContent='Escribe la OP y elígela de la lista: grupo, estilo, color y PO salen solos de la base de OPs.';
+    irA('lote');
+  }
+  S.tipo=t;
   Array.prototype.forEach.call($('tipos').children,function(b){var on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
   $('wAuditor').style.display=t==='CLIENTE'?'none':'';
   $('wAuds').style.display=t==='EMPAQUE'?'':'none';
   $('wInspector').style.display=(t==='LINEAS'||t==='SERVINSP')?'':'none';
   $('wLinea').style.display=t==='LINEAS'?'':'none';
   $('wCajas').style.display=t==='EMPAQUE'?'':'none';
+  $('wObs').style.display=t==='EMPAQUE'?'':'none';
   $('lblLote').textContent=t==='EMPAQUE'?'Cajas revisadas':'Lote';
   $('lblMuestra').textContent=t==='EMPAQUE'?'Prendas revisadas':'Muestra';
   document.title='Registrar auditoría · '+NOMBRE[t]+' · LIVES';
-  if(cambio&&!sinOp&&S.op){var op=S.op;S.op='';buscarOp(op);}
   pintarFrec();todo();
 }
 
@@ -1121,6 +1150,7 @@ function pintarResumen(){
   if(t==='LINEAS'||t==='SERVINSP')x.push(['Inspectora',S.inspector||'—']);
   if(t==='LINEAS')x.push(['Línea',S.linea||'—']);
   if(t==='EMPAQUE'&&N(S.cajas))x.push(['Cajas del despacho',fmt(S.cajas)]);
+  if(t==='EMPAQUE'&&T(S.obs))x.push(['Comentarios',T(S.obs)]);
   x.push([t==='EMPAQUE'?'Cajas revisadas':'Lote',N(S.lote)?fmt(S.lote):'—'],[t==='EMPAQUE'?'Prendas revisadas':'Muestra',N(S.muestra)?fmt(S.muestra):'—'],['Con defecto',fmt(totalDef())]);
   $('resumen').innerHTML=x.map(function(y){return '<dt>'+esc(y[0])+'</dt><dd>'+esc(y[1]||'—')+'</dd>';}).join('');
 }
@@ -1157,7 +1187,7 @@ function todo(sinPrev){
   pintarOp();pintarListas();pintarDefs();pintarRes();pintarResumen();
   if(!sinPrev)pintarPrev();
   if(mostrarFaltas){var e=errores();marcar(e);if(msgFalta){if(e.length)msg(e[0].m,'err');else{msg('');}msgFalta=!!e.length;}}
-  if(!EDIT&&S.tocado)try{localStorage.setItem(BORR,JSON.stringify(S));}catch(e){}
+  guardarBorrador();
 }
 function irA(p){
   Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.p===p);});
@@ -1193,6 +1223,7 @@ function payload(){
     pedido:pedido,op:op,proceso:'',intExt:'',servicio:t==='EMPAQUE'?'LIVES':'',
     auditores:auds,digitador:YO,inspector:(t==='LINEAS'||t==='SERVINSP')?S.inspector:'',linea:t==='LINEAS'?S.linea:'',
     cajas:t==='EMPAQUE'&&N(S.cajas)?N(S.cajas):null,
+    observacion:t==='EMPAQUE'?T(S.obs):'',
     codTela:EDIT?U((EDIT_R.registro||{}).COD_TELA):(a.codTela||''),descTela:EDIT?T((EDIT_R.registro||{}).DESC_TELA):(a.descTela||''),eCliente:eCli,
     colores:colores,destinos:destinos,defectos:defs,resultado:resultado(),
     token:S.token||(S.token='M'+Date.now()+'-'+Math.random().toString(36).slice(2,9)),
@@ -1216,7 +1247,7 @@ function guardar(){
   var pr=EDIT?rpc('registro_corregir_directo',{p_id:EDIT,payload:p}):rpc('registro_guardar_directo',{payload:p});
   pr.then(function(r){
     if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar.');
-    guardados++;S.tocado=false;try{localStorage.removeItem(BORR);}catch(x){}
+    guardados++;S.tocado=false;guardarBorrador();
     $('listoT').textContent=EDIT?'Corrección guardada':'Auditoría guardada';
     $('listoP').textContent=NOMBRE[S.tipo]+' · OP '+(p.op||'')+' · '+(r.resultado||p.resultado||'')+(r.nAuditoria>1?(' · '+r.nAuditoria+'.ª auditoría del lote'):'')+(r.repetido?' · ya estaba guardada, no se duplicó':'');
     $('listoOtra').style.display=EDIT?'none':'';
@@ -1226,11 +1257,11 @@ function guardar(){
   .then(function(){ocupado=false;b.disabled=PUEDE===false;b.textContent='GUARDAR';});
 }
 function otra(){
-  var keep={tipo:S.tipo,fecha:S.fecha,auditor:S.auditor,auds:S.auds.slice(),inspector:S.inspector,linea:S.linea};
+  var keep={tipo:S.tipo,fecha:S.fecha,auditor:S.auditor,auds:S.auds.slice(),inspector:S.inspector,linea:S.linea,porTipo:S.porTipo};
   S=nuevo();Object.assign(S,keep);mostrarFaltas=false;marcar([]);
-  $('op').value='';$('lote').value='';$('muestra').value='';$('cajas').value='';$('qdef').value='';$('defRes').innerHTML='';
+  $('op').value='';$('lote').value='';$('muestra').value='';$('cajas').value='';$('obs').value='';$('qdef').value='';$('defRes').innerHTML='';
   $('listo').classList.remove('on');msg('');irA('lote');ponerTipo(S.tipo,true);
-  $('opMsg').className='hint';$('opMsg').textContent='Obligatoria: grupo, estilo, color y PO salen solos de la base de OPs.';
+  $('opMsg').className='hint';$('opMsg').textContent='Escribe la OP y elígela de la lista: grupo, estilo, color y PO salen solos de la base de OPs.';
   setTimeout(function(){$('op').focus();},50);
 }
 function terminar(){
@@ -1252,7 +1283,7 @@ function cargarEdicion(){
     var la=(r.auditores||[]).map(U).filter(Boolean);
     S.auditor=la[0]||U(g.AUDITOR);S.auds=t==='EMPAQUE'?la.slice(1):[];
     S.inspector=U(g.INSPECTOR);S.linea=U(g.LINEA);S.cajas=N(g.CAJAS)||'';S.lote=N(g.LOTE)||'';S.muestra=N(g.MUESTRA)||'';
-    S.resultado=U(g.RESULTADO);
+    S.resultado=U(g.RESULTADO);S.obs=T(g.OBSERVACION);
     S.defs=(r.defectos||[]).map(function(d){var nom=U(T(d.CATEGORIA)+(T(d.SUBTIPO)?(' '+T(d.SUBTIPO)):''));
       return {cod:T(d.COD),seccion:T(d.SECCION),categoria:T(d.CATEGORIA),subtipo:T(d.SUBTIPO),nombre:nom,cantidad:N(d.CANTIDAD)};}).filter(function(d){return d.cantidad>0;});
     S.filas=[{op:S.op,grupo:U(g.GRUPO),estilo:U(g.ESTILO),eCliente:U(g.E_CLIENTE),color:U(g.COLOR),po:U(g.PO),destino:U(g.DESTINO),pedido:N(g.PEDIDO),codTela:U(g.COD_TELA),descTela:T(g.DESC_TELA)}];
@@ -1264,10 +1295,54 @@ function cargarEdicion(){
 }
 
 /* ---------------- eventos ---------------- */
-$('tipos').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b.disabled)return;ponerTipo(b.dataset.t);S.tocado=true;revisarPrevias();});
-$('opBtn').onclick=function(){buscarOp($('op').value);};
-$('op').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();buscarOp($('op').value);}});
-$('opCambiar').onclick=function(){S.op='';S.filas=[];S.combo=-1;S.cli=[];S.lineas=[];S.prev=null;S.esReaud='';S.reprocesaDe='';S.motivo='';todo();setTimeout(function(){$('op').focus();$('op').select();},30);};
+$('tipos').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b.disabled)return;ponerTipo(b.dataset.t);revisarPrevias();});
+/* 11/12/2026: la OP se elige de la base de OPs mientras se escribe, con su grupo y estilo */
+var OPS=null, opsCargando=null;
+function cargarOps(){
+  if(OPS)return Promise.resolve(OPS);
+  if(opsCargando)return opsCargando;
+  opsCargando=vista('publico_ref_ops','op,grupo,estilo,color,fecha_creacion','&order=op.desc').then(function(l){
+    var m={},r=[];
+    l.forEach(function(x){var op=U(x.op).replace(/\s+/g,'');if(!op)return;var o=m[op];
+      if(!o){o=m[op]={op:op,grupos:[],estilos:[],colores:[],f:T(x.fecha_creacion)};r.push(o);}
+      var c=U(x.color);if(c&&o.colores.indexOf(c)<0)o.colores.push(c);
+      var g=U(x.grupo),e=U(x.estilo);if(g&&o.grupos.indexOf(g)<0)o.grupos.push(g);if(e&&o.estilos.indexOf(e)<0)o.estilos.push(e);
+      if(T(x.fecha_creacion)>o.f)o.f=T(x.fecha_creacion);});
+    r.sort(function(a,b){return a.f<b.f?1:a.f>b.f?-1:(a.op<b.op?1:-1);});
+    OPS=r;return r;
+  },function(e){opsCargando=null;throw e;});
+  return opsCargando;
+}
+function opSugCerrar(){var b=$('opSug');b.classList.remove('on');b.innerHTML='';}
+function opSugerir(){
+  var q=U($('op').value).replace(/\s+/g,''), box=$('opSug');
+  if(!q){opSugCerrar();return;}
+  cargarOps().then(function(l){
+    if(U($('op').value).replace(/\s+/g,'')!==q)return;
+    var ini=[],med=[];
+    l.forEach(function(o){var i=o.op.indexOf(q);if(i===0)ini.push(o);else if(i>0)med.push(o);});
+    var r=ini.concat(med);
+    /* Líneas y Serv. Inspección: una fila por OP y color; al tocarla, el color queda elegido */
+    if(S.tipo==='LINEAS'||S.tipo==='SERVINSP'){var x=[];r.forEach(function(o){(o.colores.length?o.colores:['']).forEach(function(c){x.push({o:o,c:c});});});r=x;}
+    else r=r.map(function(o){return {o:o,c:''};});
+    r=r.slice(0,10);
+    box.innerHTML=r.length?r.map(function(y){var o=y.o;return '<button type="button" role="option" data-op="'+esc(o.op)+'" data-color="'+esc(y.c)+'"><b>OP '+esc(o.op)+'</b><span>'+esc(o.grupos.join(' + ')||'—')+' · '+esc(o.estilos.join(' + ')||'—')+(y.c?' · '+esc(y.c):'')+'</span></button>';}).join('')
+      :'<div class="nada">Ninguna OP de la base empieza o contiene «'+esc(q)+'». Revisa el número; si está bien, avisa a Calidad para que la actualicen.</div>';
+    box.classList.add('on');
+  }).catch(function(){opSugCerrar();});
+}
+$('op').addEventListener('input',opSugerir);
+$('op').addEventListener('focus',function(){cargarOps().catch(function(){});if(T(this.value))opSugerir();});
+$('opSug').addEventListener('click',function(e){var b=e.target.closest('[data-op]');if(!b)return;opSugCerrar();$('op').value=b.dataset.op;
+  var c=b.dataset.color||'';
+  buscarOp(b.dataset.op).then(function(){
+    if(!c||S.op!==b.dataset.op||S.tipo==='CLIENTE')return;
+    var k=[];S.filas.forEach(function(f,i){if(f.color===c)k.push(i);});
+    if(k.length===1&&S.combo!==k[0]){S.combo=k[0];todo();revisarPrevias();}
+  });});
+$('opBtn').onclick=function(){opSugCerrar();buscarOp($('op').value);};
+$('op').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();opSugCerrar();buscarOp($('op').value);}});
+$('opCambiar').onclick=function(){opSugCerrar();S.op='';S.filas=[];S.combo=-1;S.cli=[];S.lineas=[];S.prev=null;S.esReaud='';S.reprocesaDe='';S.motivo='';todo();setTimeout(function(){$('op').focus();$('op').select();},30);};
 $('combos').addEventListener('click',function(e){
   var b=e.target.closest('.combo');if(!b)return;
   if(S.tipo==='CLIENTE'){
@@ -1298,6 +1373,7 @@ $('audMas').addEventListener('change',function(){if(this.value&&S.auds.indexOf(t
 function pintarAuds(){$('audChips').innerHTML=S.auds.map(function(n,i){return '<span class="chip">'+esc(n)+'<button type="button" data-qa="'+i+'" aria-label="Quitar">✕</button></span>';}).join('');}
 $('audChips').addEventListener('click',function(e){var b=e.target.closest('[data-qa]');if(!b)return;S.auds.splice(+b.dataset.qa,1);pintarAuds();todo(true);});
 ['cajas','lote','muestra'].forEach(function(id){$(id).addEventListener('input',function(){S[id]=this.value;S.tocado=true;todo(true);if(id==='lote')revisarPrevias();});});
+$('obs').addEventListener('input',function(){S.obs=this.value;S.tocado=true;todo(true);});
 $('qdef').addEventListener('input',buscarDefectos);
 $('defRes').addEventListener('click',function(e){var b=e.target.closest('[data-cod]');if(!b)return;sumarDef(CAT.defCod[b.dataset.cod],1);$('qdef').value='';$('defRes').innerHTML='';});
 $('frec').addEventListener('click',function(e){var b=e.target.closest('[data-cod]');if(b)sumarDef(CAT.defCod[b.dataset.cod],1);});
@@ -1319,7 +1395,7 @@ $('listoOtra').onclick=otra;
 $('listoCerrar').onclick=terminar;
 
 /* lo que consulta la ventana de Auditorías de Planta al cerrar */
-window.lsSinGuardar=function(){return !!S.tocado&&!$('listo').classList.contains('on');};
+window.lsSinGuardar=function(){return hayTrabajo()&&!$('listo').classList.contains('on');};
 window.lsGuardados=function(){return guardados;};
 window.lsTrabajoPendiente=window.lsSinGuardar;
 
@@ -1338,12 +1414,13 @@ function inicio(){
     if(PUEDE===false&&!sup){$('btnGuardar').disabled=true;msg('Solo para quien registra: tu usuario no tiene permiso para registrar auditorías.','err');}
     if(EDIT)return cargarEdicion().then(function(){buscarOpEdicion();});
     var b=null;try{b=JSON.parse(localStorage.getItem(BORR)||'null');}catch(e){}
-    if(b&&b.tocado){S=Object.assign(nuevo(),b);S.prev=null;msg('Se recuperó la auditoría que no llegaste a guardar.','ok');}
+    var bt=b&&(b.tocado||Object.keys(b.porTipo||{}).some(function(k){return b.porTipo[k]&&b.porTipo[k].tocado;}));
+    if(bt){S=Object.assign(nuevo(),b);S.porTipo=S.porTipo||{};S.prev=null;Object.keys(S.porTipo).forEach(function(k){if(S.porTipo[k])S.porTipo[k].prev=null;});msg('Se recuperó lo que no llegaste a guardar.','ok');}
     else{var t=U(parametro('tipo'));if(NOMBRE[t])S.tipo=t;}
     if(!S.auditor&&YO&&CAT.personal.some(function(p){return p.nombre===YO;}))S.auditor=YO;
   }).then(function(){
     $('cargaIni').style.display='none';irA('lote');
-    $('fecha').value=S.fecha;$('lote').value=S.lote;$('muestra').value=S.muestra;$('cajas').value=S.cajas;$('op').value=S.op;
+    $('fecha').value=S.fecha;$('lote').value=S.lote;$('muestra').value=S.muestra;$('cajas').value=S.cajas;$('obs').value=S.obs||'';$('op').value=S.op;
     pintarAuds();ponerTipo(S.tipo,true);revisarPrevias();
   }).catch(function(e){$('cargaIni').innerHTML='<b style="color:#B42318">'+esc(e.message)+'</b><br><button type="button" onclick="location.reload()" style="margin-top:12px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #DCE5E2;background:#fff;color:#0F7A5A;font-weight:700">Reintentar</button>';});
 }

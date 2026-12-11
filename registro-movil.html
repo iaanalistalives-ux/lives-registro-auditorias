@@ -785,25 +785,45 @@ body.modoHoja #pie{display:none!important}
 .hCab .campo{margin:0}.hCab .campo label{font-size:12px}.hCab .campo input,.hCab .campo select{min-height:46px;font-size:16px;padding:6px 8px}
 .hCab .aud{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--gris)}
 .hCab .aud b{color:var(--pet);font-size:16px}
-.hWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--borde);border-radius:12px;background:#fff;margin-top:10px}
-#hTab{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100%}
-#hTab th,#hTab td{border-right:1px solid #E3ECE9;border-bottom:1px solid #E3ECE9;text-align:center;padding:0}
-#hTab thead th{background:#E8F2EE;color:var(--pet);font-size:11px;font-weight:800;vertical-align:bottom;padding:6px 2px}
-#hTab thead th.v{height:112px;width:42px;min-width:42px}
-#hTab thead th.v div{writing-mode:vertical-rl;transform:rotate(180deg);margin:0 auto;white-space:nowrap}
-#hTab th.fijo,#hTab td.fijo{position:sticky;left:0;z-index:2;background:#fff;text-align:left;min-width:128px;max-width:128px;box-shadow:2px 0 0 #DCE5E2}
-#hTab thead th.fijo{background:#E8F2EE;z-index:3;vertical-align:middle;padding-left:8px}
-#hTab td.fijo button{display:block;width:100%;min-height:58px;border:0;background:none;text-align:left;padding:6px 8px;cursor:pointer;font:inherit;color:#1F2D2A}
-#hTab td.fijo b{display:block;font-size:14px;color:var(--pet)}
-#hTab td.fijo small{display:block;font-size:12px;color:var(--gris);line-height:1.25}
-#hTab td.fijo .falta{color:var(--rojo);font-weight:700}
-#hTab td.c button{width:42px;min-height:58px;border:0;background:none;font-size:18px;font-weight:800;color:var(--rojo);cursor:pointer}
-#hTab td.c.sel button,#hTab td.fijo.sel button{background:#FFF7E6;outline:2px solid var(--ambar);outline-offset:-2px}
-#hTab td.tot{min-width:40px;font-weight:800;color:var(--pet)}
-#hTab td.ar{min-width:44px;font-weight:900;font-size:16px}
-#hTab td.ar.A{color:var(--sal)}#hTab td.ar.R{color:var(--rojo)}
-#hTab tr.mal td.fijo,#hTab tr.mal td.fijo button{background:var(--rojoF)}
-#hTab th.otros div{color:var(--sal)}
+/* 11/12/2026 (Christian): en vez de la tabla de lado, una TARJETA por lote hacia abajo */
+#hTab{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.hL{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 12px;box-shadow:0 1px 2px rgba(14,59,54,.04)}
+.hL.mal{border-color:var(--rojo);background:var(--rojoF)}
+.hLc{display:flex;align-items:center;gap:8px}
+.hLc .n{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--gris);text-transform:uppercase}
+.hLc .op{flex:1;min-width:0;text-align:left;border:1.5px solid var(--borde);background:#F7FAF9;border-radius:10px;padding:6px 10px;min-height:52px;font:inherit;cursor:pointer}
+.hLc .op b{display:block;font-size:15.5px;color:var(--pet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hLc .op small{display:block;font-size:12.5px;color:var(--gris)}
+.hLc .op .falta{color:var(--rojo)}
+.hLc .ar{flex:0 0 auto;min-width:44px;text-align:center;font-weight:900;font-size:22px;border-radius:10px;padding:8px 0}
+.hLc .ar.A{color:var(--sal);background:var(--verdeF)}.hLc .ar.R{color:var(--rojo);background:var(--rojoF)}
+.hLn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.hLn label{font-size:12px;font-weight:700;color:var(--gris)}
+.hLn input{width:100%;min-height:48px;font-size:20px;font-weight:800;text-align:center;border:1.5px solid var(--borde);border-radius:10px;background:#fff;color:var(--pet);box-sizing:border-box}
+.hLs{margin-top:8px}
+.hLs .dsel{display:grid;grid-template-columns:1fr 44px 36px 44px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #EEF3F1}
+.hLs .dsel span{font-size:14.5px;font-weight:700;color:var(--rojo)}
+.hLs .dsel button{min-height:44px;border-radius:10px;border:1.5px solid var(--borde);background:#fff;font-size:20px;font-weight:900;color:var(--sal);cursor:pointer}
+.hLs .dsel output{text-align:center;font-size:18px;font-weight:900;color:var(--pet)}
+.hLf{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hLf button{border:1.5px solid var(--borde);background:#fff;border-radius:999px;padding:7px 11px;min-height:40px;font:700 13px/1.1 inherit;color:#33504A;cursor:pointer}
+.hLf button.on{border-color:var(--rojo);background:var(--rojoF);color:var(--rojo)}
+.hLf button.mas{border-style:dashed;color:var(--sal);border-color:var(--sal)}
+.hLr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.hLr button{min-height:48px;border-radius:12px;border:2px solid var(--borde);background:#fff;font-weight:900;font-size:15px;cursor:pointer;color:var(--gris)}
+.hLr button.on.A{background:var(--sal);border-color:var(--sal);color:#fff}
+.hLr button.on.R{background:var(--rojo);border-color:var(--rojo);color:#fff}
+#hPanel .grp{margin:10px 0 4px;font-size:12px;font-weight:800;color:var(--sal);text-transform:uppercase;letter-spacing:.03em}
+/* reproceso por OP dentro del bloque */
+.rxF{border:1px solid var(--borde);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fff}
+.rxF b{color:var(--pet)}.rxF small{display:block;color:var(--gris);font-size:12.5px}
+.rxF .est{float:right;font-weight:900;font-size:15px}
+.rxF .est.R{color:var(--rojo)}.rxF .est.A{color:var(--sal)}
+.rxF .bt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.rxF .bt button{min-height:46px;border-radius:10px;border:2px solid var(--borde);background:#fff;font-weight:800;font-size:13.5px;cursor:pointer}
+.rxF .bt button.on[data-rxa="marcar"]{background:var(--sal);border-color:var(--sal);color:#fff}
+.rxF .bt button.on[data-rxa="rechazar"]{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.hCab .campo#hwAud{grid-column:1/-1}
 #hVacio{padding:18px 12px;text-align:center;color:var(--gris);font-size:14.5px;background:#fff;border:1px dashed var(--borde);border-radius:12px;margin-top:10px}
 #hPie{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--borde);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:none;box-shadow:0 -4px 14px rgba(14,59,54,.08)}
 body.modoHoja #hPie{display:block}
@@ -946,13 +966,14 @@ body.modoHoja #hPie{display:block}
   <!-- ====== HOJA (Líneas y Serv. Inspección), como el FO 291 (11/12/2026) ====== -->
   <section id="hoja">
     <div class="card hCab">
-      <div class="aud"><span>Auditora</span><b id="hAud">—</b><select id="hAudSel" style="display:none;max-width:62%"></select></div>
+      <div class="aud" id="hwAudFija"><span>Auditora</span><b id="hAud">—</b></div>
+      <div class="campo" id="hwAud" style="display:none"><label for="hAudSel">Auditora</label><select id="hAudSel"></select></div>
       <div class="campo"><label for="hFecha">Fecha</label><input type="date" id="hFecha"></div>
       <div class="campo" id="hwInsp"><label for="hInsp">Inspectora</label><select id="hInsp"></select></div>
       <div class="campo" id="hwLinea"><label for="hLinea">Línea</label><select id="hLinea"></select></div>
     </div>
-    <div class="hWrap"><table id="hTab"></table></div>
-    <div id="hVacio">Toca <b>+ Lote</b> para agregar el primer lote.<br>Sin defectos, el lote sale <b style="color:#0F7A5A">A</b> solo.</div>
+    <div id="hTab"></div>
+    <div id="hVacio">Toca <b>+ Lote</b> para agregar el primer lote.<br>Cada lote va uno debajo del otro. Sin defectos sale <b style="color:#0F7A5A">A</b>; con un defecto, <b style="color:#B42318">R</b>.</div>
   </section>
 </div>
 <div id="hPie"><div class="in"><button type="button" id="hMas">+ Lote</button><button type="button" id="hGuardar">GUARDAR HOJA</button></div><div id="hMsg"></div></div>
@@ -1727,27 +1748,33 @@ function pintarHoja(){
   if(!S.inspector&&h.insp)S.inspector=h.insp;if(!S.linea&&h.linea)S.linea=h.linea;
   if(document.activeElement!==$('hFecha'))$('hFecha').value=S.fecha||'';
   var fija=AUD_FIJA&&S.auditor;
-  $('hAud').style.display=fija?'':'none';$('hAud').textContent=S.auditor||'—';
-  $('hAudSel').style.display=fija?'none':'';
+  $('hwAudFija').style.display=fija?'':'none';$('hAud').textContent=S.auditor||'—';
+  $('hwAud').style.display=fija?'none':'';
   if(!fija)opciones($('hAudSel'),personas('AUDITORA'),'Elige…',S.auditor);
   opciones($('hInsp'),personas('INSPECTORA'),'Elige…',S.inspector);
   opciones($('hLinea'),CAT.lineas,'Elige…',S.linea);
   $('hwLinea').style.display=S.tipo==='LINEAS'?'':'none';
   $('hwInsp').style.gridColumn=S.tipo==='LINEAS'?'':'1/-1';
-  if(!h.filas.length){$('hTab').innerHTML='';$('hTab').parentNode.style.display='none';$('hVacio').style.display='';}
+  if(!h.filas.length){$('hTab').innerHTML='';$('hTab').style.display='none';$('hVacio').style.display='';}
   else{
-    $('hTab').parentNode.style.display='';$('hVacio').style.display='none';
-    var t='<thead><tr><th class="fijo">Lote (prendas)</th>'+cols.map(function(c){return '<th class="v'+(c.extra?' otros':'')+'"><div>'+esc(c.n)+'</div></th>';}).join('')+
-      '<th class="v otros"><div>＋ OTROS</div></th><th>Total</th><th>A/R</th></tr></thead><tbody>';
-    h.filas.forEach(function(f,i){
-      var tot=fTot(f), mal=hFaltas&&fFalta(f).length, sel=hSel&&hSel.i===i;
-      t+='<tr'+(mal?' class="mal"':'')+'><td class="fijo'+(sel&&hSel.c==='f'?' sel':'')+'"><button type="button" data-hf="'+i+'"><b>'+(f.op?('OP '+esc(f.op)):'<span class="falta">Elegir OP</span>')+'</b><small>'+esc(f.color||'')+'</small>'+
-        '<small>'+(N(f.lote)?('Lote '+fmt(f.lote)):'<span class="falta">Lote</span>')+' · '+(N(f.muestra)?('Mta '+fmt(f.muestra)):'<span class="falta">Muestra</span>')+'</small></button></td>'+
-        cols.map(function(c,j){var v=fCol(f,c);return '<td class="c'+(sel&&hSel.c===j?' sel':'')+'"><button type="button" data-hc="'+i+'|'+j+'" aria-label="'+esc(c.n)+'">'+(v?fmt(v):'')+'</button></td>';}).join('')+
-        '<td class="c'+(sel&&hSel.c==='o'?' sel':'')+'"><button type="button" data-ho="'+i+'" aria-label="Otro defecto" style="color:var(--sal)">＋</button></td>'+
-        '<td class="tot">'+(tot?fmt(tot):'')+'</td><td class="ar '+(tot?'R':'A')+'">'+(f.op?(tot?'R':'A'):'')+'</td></tr>';
-    });
-    $('hTab').innerHTML=t+'</tbody>';
+    $('hTab').style.display='';$('hVacio').style.display='none';
+    var foco=document.activeElement, fk=foco&&foco.dataset&&(foco.dataset.hl!==undefined?'hl'+foco.dataset.hl:(foco.dataset.hm!==undefined?'hm'+foco.dataset.hm:''));
+    $('hTab').innerHTML=h.filas.map(function(f,i){
+      var tot=fTot(f), mal=hFaltas&&fFalta(f).length;
+      var sel=Object.keys(f.defs).filter(function(k){return N(f.defs[k])>0;});
+      return '<div class="hL'+(mal?' mal':'')+'" data-i="'+i+'">'+
+        '<div class="hLc"><span class="n">Lote '+(i+1)+'</span><button type="button" class="op" data-hf="'+i+'">'+
+          (f.op?('<b>OP '+esc(f.op)+' · '+esc(f.color||'')+'</b><small>'+esc(f.grupo||'')+' · '+esc(f.estilo||'')+'</small>'):'<b class="falta">Elegir OP</b><small>Toca para elegir de la base</small>')+'</button>'+
+          (f.op?'<span class="ar '+(tot?'R':'A')+'">'+(tot?'R':'A')+'</span>':'')+'</div>'+
+        '<div class="hLn"><label>Lote (prendas)<input type="number" inputmode="numeric" min="1" data-hl="'+i+'" value="'+esc(f.lote)+'"></label>'+
+          '<label>Muestra (prendas)<input type="number" inputmode="numeric" min="1" data-hm="'+i+'" value="'+esc(f.muestra)+'"></label></div>'+
+        (sel.length?'<div class="hLs">'+sel.map(function(k){var d=CAT.defCod[k]||{};return '<div class="dsel"><span>'+esc(d.nombre||k)+'</span><button type="button" data-dm="'+i+'|'+esc(k)+'" aria-label="Uno menos">−</button><output>'+fmt(f.defs[k])+'</output><button type="button" data-dp="'+i+'|'+esc(k)+'" aria-label="Uno más">+</button></div>';}).join('')+'</div>':'')+
+        '<div class="hLf">'+cols.filter(function(c){return !c.extra;}).map(function(c,j){var v=fCol(f,c);return '<button type="button" data-hc="'+i+'|'+j+'"'+(v?' class="on"':'')+'>'+esc(c.n)+(c.cods.length>1?' ▸':'')+'</button>';}).join('')+
+          '<button type="button" class="mas" data-ho="'+i+'">＋ Otro defecto</button></div>'+
+        '<div class="hLr"><button type="button" class="A'+(f.op&&!tot?' on':'')+'" data-har="'+i+'|A">A · Aprobado</button><button type="button" class="R'+(tot?' on':'')+'" data-har="'+i+'|R">R · Rechazado</button></div>'+
+        '</div>';
+    }).join('');
+    if(fk){var nf=$('hTab').querySelector('[data-'+fk.slice(0,2)+'="'+fk.slice(2)+'"]');if(nf){nf.focus();}}
   }
   var n=h.filas.length;$('hGuardar').textContent=hOcupado?'Guardando…':(n?('GUARDAR HOJA ('+n+')'):'GUARDAR HOJA');
   $('hGuardar').disabled=!n||hOcupado||PUEDE===false;
@@ -1766,7 +1793,8 @@ function panelCerrar(){
 function panelOp(i){
   hSel={i:i,c:'f'};var f=H().filas[i];
   panelAbrir('<div class="pCab"><b>Lote '+(i+1)+' · ¿qué OP?</b><button type="button" data-pc="1">'+(f.op?'Listo':'Cerrar')+'</button></div>'+
-    '<div class="campo"><input type="text" id="pOp" inputmode="numeric" autocomplete="off" placeholder="Escribe la OP (ej. 25333)"></div><div class="lst" id="pOpLst"></div>');
+    '<div class="campo"><input type="text" id="pOp" inputmode="numeric" autocomplete="off" placeholder="Escribe la OP (ej. 25333)"></div><div class="lst" id="pOpLst"></div>'+
+    (f.op?'<div class="acc"><button type="button" class="rojo" data-pq="'+i+'">Quitar este lote</button></div>':''));
   setTimeout(function(){var x=$('pOp');if(x)x.focus();},60);pintarHoja();
 }
 function pOpBuscar(){
@@ -1791,9 +1819,11 @@ function pOpElegir(op,color){
         fs.map(function(x,k){return '<button type="button" data-ppo="'+k+'"><b>PO '+esc(x.po||'—')+'</b><span>'+esc(x.destino||'')+(x.pedido?' · '+fmt(x.pedido)+' pr.':'')+'</span></button>';}).join('')+'</div>');
       return;
     }
-    ponerOpFila(H().filas[i],fs[0]);panelLote(i);
+    ponerOpFila(H().filas[i],fs[0]);opListo(i);
   }).catch(function(e){hMsg(e.message,'err');});
 }
+function opListo(i){hSel=null;$('hPanel').classList.remove('on');$('hVelo').classList.remove('on');$('hPanel').innerHTML='';pintarHoja();
+  setTimeout(function(){var x=$('hTab').querySelector('[data-hl="'+i+'"]');if(x){x.focus();try{x.scrollIntoView({block:'center'});}catch(e){}}},60);}
 function ponerOpFila(f,x){['op','grupo','estilo','color','po','destino','pedido','eCliente','codTela','descTela'].forEach(function(k){f[k]=x[k];});}
 function panelLote(i){
   var f=H().filas[i];hSel={i:i,c:'f'};
@@ -1811,16 +1841,20 @@ function panelDef(i,j){
   else h+=c.cods.map(function(k){var d=CAT.defCod[k],v=N(f.defs[k]);return '<div class="sub'+(v?' on':'')+'"><span>'+esc(d.subtipo||d.nombre)+'</span><button type="button" data-pm="'+k+'" aria-label="Uno menos">−</button><output>'+v+'</output><button type="button" data-pp="'+k+'" aria-label="Uno más">+</button></div>';}).join('');
   panelAbrir(h);pintarHoja();
 }
-function panelOtros(i){
+function panelOtros(i,aviso){
   hSel={i:i,c:'o'};
-  panelAbrir('<div class="pCab"><b>Otro defecto · OP '+esc(H().filas[i].op||'—')+'</b><button type="button" data-pc="1">Cerrar</button></div>'+
+  panelAbrir('<div class="pCab"><b>Defecto · OP '+esc(H().filas[i].op||'—')+'</b><button type="button" data-pc="1">Cerrar</button></div>'+
+    (aviso?'<div class="hint err" style="margin-bottom:6px">'+esc(aviso)+'</div>':'')+
     '<div class="campo"><input type="search" id="pDef" autocomplete="off" placeholder="Buscar defecto… (ej. compostura)"></div><div class="lst" id="pDefLst"></div>');
-  setTimeout(function(){var x=$('pDef');if(x)x.focus();},60);pOtrosBuscar();pintarHoja();
+  pOtrosBuscar();
 }
+/* 11/12/2026: todo el catálogo de defectos, por sección (antes salían 12) */
 function pOtrosBuscar(){
-  var q=norm($('pDef').value), dentro={};hCols().forEach(function(c){c.cods.forEach(function(k){dentro[k]=1;});});
-  var l=CAT.def.filter(function(d){return !dentro[d.cod]&&(!q||d.n.indexOf(q)>=0);}).slice(0,12);
-  $('pDefLst').innerHTML=l.map(function(d){return '<button type="button" data-pnew="'+esc(d.cod)+'"><b>'+esc(d.nombre)+'</b><span>'+esc(d.seccion||'')+'</span></button>';}).join('')||'<div class="hint">No hay defectos con ese nombre.</div>';
+  var q=norm($('pDef').value), l=CAT.def.filter(function(d){return !q||d.n.indexOf(q)>=0;}), ult='', h='';
+  if(!q)l=l.slice().sort(function(a,b){return String(a.seccion||'').localeCompare(String(b.seccion||''))||String(a.nombre).localeCompare(String(b.nombre));});
+  l.forEach(function(d){if(!q&&(d.seccion||'')!==ult){ult=d.seccion||'';h+='<div class="grp">'+esc(ult||'Otros')+'</div>';}
+    h+='<button type="button" data-pnew="'+esc(d.cod)+'"><b>'+esc(d.nombre)+'</b>'+(q?'<span>'+esc(d.seccion||'')+'</span>':'')+'</button>';});
+  $('pDefLst').innerHTML=h||'<div class="hint">No hay defectos con ese nombre.</div>';
 }
 function sumar(k,d){var f=H().filas[hSel.i];var v=Math.max(0,N(f.defs[k])+d);if(v)f.defs[k]=v;else delete f.defs[k];
   if(typeof hSel.c==='number')panelDef(hSel.i,hSel.c);else pintarHoja();}
@@ -1862,7 +1896,7 @@ function hGuardar(){
     h.extras=[];h.bloque='';hFaltas=false;hGuardarBorr();
     $('listoT').textContent='Hoja guardada';
     $('listoP').textContent=NOMBRE[S.tipo]+' · '+(S.inspector||'')+' · '+hechos.length+' lote(s): '+(hechos.length-rr.length)+' A, '+rr.length+' R';
-    $('listoRep').innerHTML=rr.length?'<button type="button" id="listoRepB" data-id="'+esc(rr[0].id)+'" style="width:100%;min-height:48px;border:1.5px solid #C2410C;background:#FFF7ED;color:#9A3412;border-radius:10px;font-weight:800;margin:4px 0 8px;cursor:pointer">Ya se reprocesaron: marcar R/A</button><div class="hint" id="listoRepMsg"></div>':'';
+    $('listoRep').innerHTML=rr.length?'<button type="button" id="listoRepB" data-id="'+esc(rr[0].id)+'" style="width:100%;min-height:48px;border:1.5px solid #C2410C;background:#FFF7ED;color:#9A3412;border-radius:10px;font-weight:800;margin:4px 0 8px;cursor:pointer">Reprocesar por OP (R/A o R otra vez)</button><div class="hint" id="listoRepMsg"></div>':'';
     $('listoOtra').textContent='Nueva hoja · otra inspectora';$('listoOtra').style.display='';
     $('listoNueva').textContent='Seguir con '+(S.inspector||'la misma inspectora');$('listoNueva').style.display='';
     $('listo').classList.add('on');
@@ -1902,21 +1936,33 @@ $('hInsp').addEventListener('change',function(){if(H().filas.length&&S.inspector
 $('hLinea').addEventListener('change',function(){S.linea=this.value;H().linea=this.value;guardarBorrador();hGuardarBorr();});
 $('hTab').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
-  if(b.dataset.hf!==undefined){var i=+b.dataset.hf;if(H().filas[i].op)panelLote(i);else panelOp(i);}
-  else if(b.dataset.hc){var x=b.dataset.hc.split('|');if(!H().filas[+x[0]].op){panelOp(+x[0]);return;}panelDef(+x[0],+x[1]);}
+  if(b.dataset.hf!==undefined){panelOp(+b.dataset.hf);return;}
+  if(b.dataset.dp||b.dataset.dm){var y=(b.dataset.dp||b.dataset.dm).split('|'),f=H().filas[+y[0]],v=Math.max(0,N(f.defs[y[1]])+(b.dataset.dp?1:-1));if(v)f.defs[y[1]]=v;else delete f.defs[y[1]];pintarHoja();return;}
+  if(b.dataset.har){var z=b.dataset.har.split('|'),fz=H().filas[+z[0]];if(!fz.op){panelOp(+z[0]);return;}
+    if(z[1]==='R'&&!fTot(fz)){panelOtros(+z[0],'Para rechazar, marca el defecto encontrado.');return;}
+    if(z[1]==='A'&&fTot(fz)){hMsg('Para dejarlo A, quita los defectos de ese lote con −.','err');return;}
+    hMsg('');return;}
+  if(b.dataset.hc){var x=b.dataset.hc.split('|'),fi=H().filas[+x[0]],c=hCols()[+x[1]];if(!fi.op){panelOp(+x[0]);return;}
+    if(c&&c.cods.length===1){fi.defs[c.cods[0]]=N(fi.defs[c.cods[0]])+1;pintarHoja();return;}
+    panelDef(+x[0],+x[1]);return;}
   else if(b.dataset.ho!==undefined){if(!H().filas[+b.dataset.ho].op){panelOp(+b.dataset.ho);return;}panelOtros(+b.dataset.ho);}
 });
 $('hPanel').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;var d=b.dataset;
   if(d.pc){panelCerrar();return;}
   if(d.pop){pOpElegir(d.pop,d.pcol||'');return;}
-  if(d.ppo!==undefined){var fs=H()._po||[];ponerOpFila(H().filas[hSel.i],fs[+d.ppo]);panelLote(hSel.i);return;}
+  if(d.ppo!==undefined){var fs=H()._po||[];var ii=hSel.i;ponerOpFila(H().filas[ii],fs[+d.ppo]);opListo(ii);return;}
   if(d.pcop!==undefined){panelOp(+d.pcop);return;}
   if(d.pq!==undefined){H().filas.splice(+d.pq,1);hSel=null;panelCerrar();return;}
   if(d.pp){sumar(d.pp,1);return;}
   if(d.pm){sumar(d.pm,-1);return;}
-  if(d.pnew){var h=H();if(h.extras.indexOf(d.pnew)<0)h.extras.push(d.pnew);var i=hSel.i;h.filas[i].defs[d.pnew]=N(h.filas[i].defs[d.pnew])+1;panelDef(i,enCol(d.pnew));return;}
+  if(d.pnew){var h=H(),i=hSel.i;h.filas[i].defs[d.pnew]=N(h.filas[i].defs[d.pnew])+1;panelCerrar();return;}
 });
+$('hTab').addEventListener('input',function(e){var t=e.target,d=t.dataset;
+  if(d.hl!==undefined){H().filas[+d.hl].lote=t.value;hGuardarBorr();}else if(d.hm!==undefined){H().filas[+d.hm].muestra=t.value;hGuardarBorr();}});
+$('hTab').addEventListener('keydown',function(e){if(e.key!=='Enter')return;var d=e.target.dataset;
+  if(d.hl!==undefined){e.preventDefault();var m=$('hTab').querySelector('[data-hm="'+d.hl+'"]');if(m)m.focus();}
+  else if(d.hm!==undefined){e.preventDefault();e.target.blur();}});
 $('hPanel').addEventListener('input',function(e){
   if(e.target.id==='pOp')pOpBuscar();
   else if(e.target.id==='pDef')pOtrosBuscar();
@@ -1936,9 +1982,38 @@ $('listoOtra').addEventListener('click',function(e){if(esHoja()){e.stopImmediate
 $('listoNueva').addEventListener('click',function(e){if(esHoja()){e.stopImmediatePropagation();nuevaHoja(true);}},true);
 $('listoCerrar').addEventListener('click',function(e){if(esHoja()){e.stopImmediatePropagation();$('listo').classList.remove('on');$('listoRep').innerHTML='';
   try{if(parent!==window&&parent.LSREG&&parent.LSREG.cerrar){parent.LSREG.cerrar(true);}}catch(x){}}},true);
-$('listoRep').addEventListener('click',function(e){var b=e.target.closest('#listoRepB');if(!b)return;b.disabled=true;b.textContent='Marcando…';
-  rpc('registro_reprocesar_directo',{p_id:b.dataset.id,p_accion:'marcar',p_usuario:YO}).then(function(r){if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo marcar.');b.textContent='Marcados como R/A ✓';})
-  .catch(function(err){b.disabled=false;b.textContent='Ya se reprocesaron: marcar R/A';$('listoRepMsg').className='hint err';$('listoRepMsg').textContent=err.message;});});
+$('listoRep').addEventListener('click',function(e){var b=e.target.closest('#listoRepB');if(!b)return;$('listo').classList.remove('on');rxAbrir(b.dataset.id);});
+/* 11/12/2026 (Christian, Rx07): reprocesar por OP y color dentro del bloque de la inspectora.
+   Cada lote rechazado: «Aprobado reprocesado» (R/A) o «Rechazado otra vez» (suma una R); GUARDAR; se puede volver las veces que haga falta. */
+var RX={id:'',filas:[],elec:{}};
+function rxCadena(x){var n=Math.max(1,N(x.rechazos)||1),c=[];for(var k=0;k<n;k++)c.push('R');return c.join('/')+(x.reprocesada_en?'/A':'');}
+function rxAbrir(id){RX={id:id,filas:[],elec:{}};hSel=null;
+  panelAbrir('<div class="pCab"><b>Reprocesar · por OP</b><button type="button" data-pc="1">Cerrar</button></div><div id="rxCuerpo" class="hint">Cargando…</div>');
+  rpc('registro_reprocesar_directo',{p_id:id,p_accion:'ver',p_usuario:YO}).then(function(r){if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo leer.');RX.filas=r.filas||[];rxPintar('');})
+  .catch(function(e){$('rxCuerpo').className='hint err';$('rxCuerpo').textContent=e.message;});}
+function rxPintar(msg){var c=$('rxCuerpo');if(!c)return;c.className='';
+  var l=RX.filas.filter(function(x){return U(x.resultado).indexOf('RECH')===0;});
+  if(!l.length){c.innerHTML='<div class="hint">Este bloque no tiene lotes rechazados.</div>';return;}
+  c.innerHTML='<div class="hint" style="margin-bottom:8px">'+esc((l[0].inspector||'')+(l[0].linea?' · '+l[0].linea:'')+' · '+(l[0].fecha||''))+'</div>'+
+    l.map(function(x){var ya=!!x.reprocesada_en,e=RX.elec[x.id]||'';
+      return '<div class="rxF"><span class="est '+(ya?'A':'R')+'">'+esc(rxCadena(x))+'</span><b>OP '+esc(x.op||'—')+' · '+esc(x.color||'')+'</b><small>'+esc(x.estilo||'')+' · lote '+fmt(x.lote)+' · '+fmt(x.defectuosas)+' def.</small>'+
+        (ya?'<small style="color:var(--sal);font-weight:700">Aprobado reprocesado'+(x.reprocesada_por?' · '+esc(x.reprocesada_por):'')+'</small>':
+        '<div class="bt"><button type="button" data-rxa="marcar" data-rxi="'+esc(x.id)+'"'+(e==='marcar'?' class="on"':'')+'>Aprobado reprocesado</button><button type="button" data-rxa="rechazar" data-rxi="'+esc(x.id)+'"'+(e==='rechazar'?' class="on"':'')+'>Rechazado otra vez</button></div>')+'</div>';}).join('')+
+    (l.some(function(x){return !x.reprocesada_en;})?'<button type="button" id="rxGuardar" style="width:100%;min-height:54px;border:0;border-radius:12px;background:var(--pet);color:#fff;font-weight:800;font-size:16px;margin-top:4px;cursor:pointer">GUARDAR</button>':'')+
+    '<div class="hint'+(msg&&msg.charAt(0)==='!'?' err':'')+'" id="rxMsg" style="margin-top:6px">'+esc(msg.replace(/^!/,''))+'</div>';}
+$('hPanel').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rxa){e.stopPropagation();var k=b.dataset.rxi;RX.elec[k]=RX.elec[k]===b.dataset.rxa?'':b.dataset.rxa;rxPintar('');return;}
+  if(b.id==='rxGuardar'){e.stopPropagation();var m=[],r=[];for(var k in RX.elec){if(RX.elec[k]==='marcar')m.push(k);else if(RX.elec[k]==='rechazar')r.push(k);}
+    if(!m.length&&!r.length){rxPintar('!Elige qué pasó con cada lote.');return;}
+    b.disabled=true;b.textContent='Guardando…';
+    var p=Promise.resolve();
+    if(m.length)p=p.then(function(){return rpc('registro_reprocesar_directo',{p_id:RX.id,p_accion:'marcar',p_usuario:YO,p_ids:m});});
+    if(r.length)p=p.then(function(){return rpc('registro_reprocesar_directo',{p_id:RX.id,p_accion:'rechazar',p_usuario:YO,p_ids:r});});
+    p.then(function(x){if(!x||!x.ok)throw new Error((x&&x.error)||'No se pudo guardar.');RX.filas=x.filas||RX.filas;RX.elec={};
+      return rpc('registro_reprocesar_directo',{p_id:RX.id,p_accion:'ver',p_usuario:YO});})
+     .then(function(x){if(x&&x.ok)RX.filas=x.filas;rxPintar('Guardado. Puedes volver cuando se reprocese lo que falta.');})
+     .catch(function(err){rxPintar('!'+err.message);});}
+},true);
 /* el botón atrás del celular cierra el panel antes de salir */
 window.addEventListener('popstate',function(){if($('hPanel').classList.contains('on'))panelCerrar();});
 /* lo de la hoja que no se guardó se recupera */
@@ -1948,7 +2023,7 @@ inicio();
 })();
 </script>
 
-<script>window.LS_BOT={pagina:'',llave:'sb_publishable_1g-n6UT70EUlNAo8Lyc04w_jKR4LpXZ',botones:{"RAU-REP":"#bloqueRep,#listoRepB"}};</script>
+<script>window.LS_BOT={pagina:'',llave:'sb_publishable_1g-n6UT70EUlNAo8Lyc04w_jKR4LpXZ',botones:{"RAU-REP":"#bloqueRep,#listoRepB,#rxGuardar"}};</script>
 <!-- ===== lives-botones v1 · 2026-12-02 · control de botones por persona (bot_api). La pantalla declara window.LS_BOT = {pagina, botones:{CODIGO:selector}}.
      Esconde lo apagado y anota el uso. Si la base no responde, todo se ve. No reemplaza los permisos de guardar. ===== -->
 <script id="lsBotJs">(function(){

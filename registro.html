@@ -1156,9 +1156,12 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
         </div>
         <div class="rot" style="margin-top:6px">Check list <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--stone)">· opcional: marca lo que está correcto</span></div>
         <div class="ckG" id="ckG"></div>
+        <!-- 11/12/2026 (Christian): Athina digita solo el total de prendas, sin tallas. El detalle por talla es del celular; aquí no se muestra ni se envía (así no se borra lo que guardó el celular). -->
+        <div id="wCjPc" style="display:none">
         <div class="rot">Detalle por caja <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--stone)" id="cjTot">· opcional</span></div>
         <table><thead><tr><th style="width:70px">N° caja</th><th style="width:170px">Color</th><th style="width:78px">Talla</th><th style="width:78px">Cantidad</th><th style="width:62px">A/R</th><th>Comentario</th><th style="width:30px"></th></tr></thead><tbody id="cjTb"></tbody></table>
         <div class="cjB"><button type="button" class="btn sec" id="cjTalla">+ Otra talla (misma caja)</button><button type="button" class="btn sec" id="cjNueva">+ Otra caja</button></div>
+        </div>
       </div>
 
       <div class="ver ok" id="ver"></div>
@@ -2934,6 +2937,7 @@ function pintarResBtns(){
   Array.prototype.forEach.call(b.children,function(x){ var on=x.dataset.r===v; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on); });
 }
 function veredicto(){
+  if(typeof empAuto==='function') empAuto();
   pintarResBtns();
   var t=$('tipo').value, tot=totalDef(), mu=N($('muestra').value), v=$('ver');
   var h=$('hMuestra');
@@ -3566,7 +3570,7 @@ function cuerpoDirecto(envio){
     audTaller: envio.audTaller || '', liquidado: envio.liquidado === '1' || envio.liquidado === 'SÍ',
     /* Rx05 (11/12/2026): check list, detalle por caja y línea de producto de Empaque */
     checklist: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).checklist : undefined,
-    cajasDetalle: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).cajasDetalle : undefined,
+    cajasDetalle: undefined, /* PC: sin detalle por talla */
     lineaProducto: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProducto : undefined,
     lineaProductoNueva: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProductoNueva : '',
     usuario: envio.digitador || ''
@@ -3743,7 +3747,7 @@ function empParecida(nom){ var n=empNormLin(nom); if(!n) return null; return EMP
 function empLinHint(){ var h=$('linProdHint'); if(EMP.linProd!=='__NUEVA'||!T(EMP.linNueva)){ h.innerHTML=''; return; } var c=empParecida(EMP.linNueva);
   h.innerHTML=c?('¿Es <b>'+escA(c.nombre)+'</b>? <a href="#" id="linUsar">Usar '+escA(c.nombre)+'</a>'):'Se agrega como línea nueva.'; }
 function empFila(x){ var f=[]; if(!T(x.caja)) f.push('n° de caja'); if(!x.color) f.push('color'); if(!x.talla) f.push('talla'); if(!(N(x.cantidad)>0)) f.push('cantidad'); if(!x.ar) f.push('A/R'); return f; }
-function empFalta(){ for(var i=0;i<EMP.cajas.length;i++){ var f=empFila(EMP.cajas[i]); if(f.length) return 'Detalle por caja, fila '+(i+1)+': falta '+f.join(', ')+'.'; } return ''; }
+function empFalta(){ return ''; for(var i=0;i<EMP.cajas.length;i++){ var f=empFila(EMP.cajas[i]); if(f.length) return 'Detalle por caja, fila '+(i+1)+': falta '+f.join(', ')+'.'; } return ''; }
 function empEnvio(){
   return { checklist: EMP.cat.ck.length ? EMP.ck.slice() : undefined,
            cajasDetalle: EMP.cajas.map(function(x){ return {caja:T(x.caja),color:x.color,talla:x.talla,cantidad:N(x.cantidad),ar:x.ar,comentario:T(x.comentario)}; }),
@@ -3754,6 +3758,18 @@ function empTot(){
   var n=EMP.cajas.map(function(x){ return T(x.caja); }).filter(function(v,i,a){ return v && a.indexOf(v)===i; }).length;
   var pr=EMP.cajas.reduce(function(s,x){ return s+N(x.cantidad); },0);
   $('cjTot').textContent=EMP.cajas.length ? ('· '+n+' caja(s) · '+pr+' prendas') : '· opcional';
+  empAuto();
+}
+/* 11/12/2026 (Christian): en Empaque lote y muestra AQL son CAJAS; las prendas revisadas son la suma del detalle por talla.
+   Resultado sugerido: con un defecto o una talla en R se marca RECHAZADO; la auditora puede cambiarlo. */
+function empAuto(){
+  if(typeof EMP==='undefined' || !EMP) return;
+  if($('tipo').value!=='EMPAQUE' || editando) { if($('muestra')) $('muestra').readOnly=false; return; }
+  var pr=EMP.cajas.reduce(function(s,x){ return s+N(x.cantidad); },0), m=$('muestra');
+  if(EMP.cajas.length && pr>0){ if(N(m.value)!==pr){ m.value=pr; } m.readOnly=true; m.title='Suma de las prendas del detalle por caja'; }
+  else { m.readOnly=false; m.title=''; }
+  if(!EMP.resManual){ var malo=totalDef()>0 || EMP.cajas.some(function(x){ return U(x.ar)==='R'; });
+    var v=malo?'RECHAZADO':'APROBADO'; if($('resultado').value!==v){ $('resultado').value=v; pintarResBtns(); } }
 }
 function pintarEmp(conFaltas){
   if(!$('wEmpExtra')) return;
@@ -3780,6 +3796,7 @@ function empAgregar(misma){
   var f=$('cjTb').lastElementChild; if(f){ var el=f.querySelector(misma?'[data-k="talla"]':'[data-k="caja"]'); if(el) el.focus(); }
 }
 function empEventos(){
+  $('resBtns').addEventListener('click',function(e){ if(e.target.closest('[data-r]') && $('tipo').value==='EMPAQUE') EMP.resManual=true; },true);
   $('linProd').addEventListener('change',function(){ EMP.linProd=this.value; EMP.cargado=true; pintarEmp(); if(this.value==='__NUEVA') $('linProdNueva').focus(); });
   $('linProdNueva').addEventListener('input',function(){ EMP.linNueva=this.value; EMP.cargado=true; empLinHint(); });
   $('linProdHint').addEventListener('click',function(e){ if(e.target.id!=='linUsar') return; e.preventDefault(); var c=empParecida(EMP.linNueva); if(!c) return; EMP.linProd=U(c.codigo); EMP.linNueva=''; pintarEmp(); });
@@ -3809,7 +3826,7 @@ function limpiarRegistro(exito){
     function(id){ var e=$(id); if(e && !mantener[id]) e.value=''; });
   if(!mantener.grupo) $('cliente').value='';
   $('reproceso').checked=false;
-  $('licencia').checked=false; $('resultado').value=''; pintarResBtns();
+  $('licencia').checked=false; $('resultado').value=''; EMP.resManual=false; pintarResBtns();
   defs=[]; ders=[]; pintarDers(); lineas=[]; pintarLineas();
   if(EMP.linProd==='__NUEVA'&&T(EMP.linNueva)) setTimeout(empCatalogos,4000);
   EMP.ck=[]; EMP.cajas=[]; EMP.linProd=''; EMP.linNueva=''; EMP.cargado=false; pintarEmp();
@@ -4004,7 +4021,7 @@ function cuerpoCorreccionFormulario(){
     servicio: t==='EMPAQUE' ? 'LIVES' : U($('servicio').value),
     cajas: N($('cajas').value) || null, pedido: N($('pedido').value) || '',
     checklist: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().checklist : undefined,
-    cajasDetalle: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().cajasDetalle : undefined,
+    cajasDetalle: undefined, /* PC: nunca toca el detalle por talla del celular */
     lineaProducto: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().lineaProducto : undefined,
     lineaProductoNueva: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().lineaProductoNueva : '',
     colores: (t==='CLIENTE' && lineas.length) ? lineas.map(function(l){ return {color:l.color, po:l.po, eCliente:l.eCliente}; })

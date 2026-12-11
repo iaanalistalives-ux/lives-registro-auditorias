@@ -846,6 +846,18 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .hjAdd:focus{border-style:solid!important;border-color:var(--sage)!important;}
   .hjRes{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;}
   .hjRes.ok{background:#ECFDF5;color:#065F46;} .hjRes.no{background:#FEF2F2;color:#991B1B;}
+  /* 11/12/2026 (Christian, Rx07): A / R / R/A como en la hoja; R/A con las veces que se rechazó (R/R/A…) */
+  .hjAR{display:flex;gap:4px;align-items:center;flex-wrap:nowrap}
+  .hjAR button{min-width:34px;height:28px;padding:0 6px;border:1.5px solid #D5DED9;border-radius:7px;background:#fff;font:700 12px/1 inherit;color:#33504A;cursor:pointer}
+  .hjAR button:disabled{opacity:.3;cursor:not-allowed}
+  .hjAR button.on[data-ar="A"]{background:#0F7A5A;border-color:#0F7A5A;color:#fff}
+  .hjAR button.on[data-ar="R"]{background:#B42318;border-color:#B42318;color:#fff}
+  .hjAR button.on[data-ar="RA"]{background:#B45309;border-color:#B45309;color:#fff}
+  .hjVr{display:inline-flex;align-items:center;gap:2px;font-size:11px;color:#7A4A12;font-weight:700}
+  .hjVr button{min-width:22px;height:22px;padding:0}
+  .hjPend{display:block;margin-top:3px;font-size:11px;line-height:1.25;color:#92400E;background:#FFF7E6;border-radius:6px;padding:2px 6px;font-weight:600;white-space:normal}
+  html[data-tema="oscuro"] .hjAR button{background:#112A25;border-color:#28463F;color:#E3ECE9}
+  html[data-tema="oscuro"] .hjPend{background:#3A2A0E;color:#FCD9A0}
   .envio{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(14,59,54,.10);
         padding:10px 14px;margin-bottom:10px;border-left:4px solid var(--sage);}
   .envio.mal{border-left-color:var(--rose);}
@@ -1217,7 +1229,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
           <th style="width:30px">#</th><th style="width:92px">OP</th><th>Grupo</th><th>Color</th><th>Estilo</th>
           <th style="width:74px">Lote</th><th style="width:80px">Muestra</th>
           <th>Defectos</th><th style="width:60px">Total</th>
-          <th style="width:104px">Resultado</th><th style="width:34px"></th>
+          <th style="width:178px">Resultado (A · R · R/A)</th><th style="width:34px"></th>
         </tr></thead>
         <tbody id="hjBody"></tbody>
       </table>
@@ -3374,7 +3386,7 @@ function pintarPend(){
   $('btnEnviar').disabled = !pend.length;
   $('btnEnviar').textContent = pend.length ? ('Guardar todo ('+pend.length+')') : 'Guardar todo';
   $('pend').innerHTML = pend.map(function(x,i){
-    var mal=(x.resultado||'').toUpperCase()==='RECHAZADO';
+    var mal=(x.resultado||'').toUpperCase().indexOf('RECHAZADO')===0;
     return '<div class="pi"><span class="n">'+(i+1)+'</span>'+
       '<div class="d"><b>'+esc(x.etiqueta)+'</b>'+
       '<div class="m">'+esc(x.tipo)+(x.defectuosas?' · '+x.defectuosas+' defectuosa(s)':'')+'</div></div>'+
@@ -3573,7 +3585,9 @@ function cuerpoDirecto(envio){
     cajasDetalle: undefined, /* PC: sin detalle por talla */
     lineaProducto: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProducto : undefined,
     lineaProductoNueva: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProductoNueva : '',
-    usuario: envio.digitador || ''
+    usuario: envio.digitador || '',
+    /* Rx07: A / R / R/A de la hoja (Líneas e Inspección) */
+    rxPapel: envio.rxPapel ? jparse(envio.rxPapel, undefined) : undefined
   };
 }
 
@@ -4263,6 +4277,46 @@ function celdaColor(f,i){
   return '<input data-c="color" data-f="'+i+'" value="'+esc(f.color)+'" class="ro" readonly tabindex="-1">';
 }
 
+/* 11/12/2026 (Christian, Rx07): resultado como en la hoja de papel.
+   Líneas e Inspección son de tolerancia cero: sin defectos es A; con defectos es R o R/A.
+   R/A = se reprocesó y se aprobó; las veces (vr) escriben R/R/A, R/R/R/A… */
+function cadenaAR(f){ var tot=totalFila(f); if(!tot) return 'A'; if(f.rx!=='RA') return 'R';
+  var n=Math.max(1,parseInt(f.vr)||1), c=[]; for(var k=0;k<n;k++) c.push('R'); return c.join('/')+'/A'; }
+function celdaAR(f,i){
+  if(!f.muestra) return '';
+  var tot=totalFila(f), ar=!tot?'A':(f.rx==='RA'?'RA':'R'), n=Math.max(1,parseInt(f.vr)||1);
+  return '<div class="hjAR" title="'+(tot?'Con defectos: R, o R/A si se reprocesó y aprobó':'Sin defectos: A')+'">'+
+    '<button type="button" data-ar="A" data-arf="'+i+'"'+(ar==='A'?' class="on"':'')+(tot?' disabled':'')+'>A</button>'+
+    '<button type="button" data-ar="R" data-arf="'+i+'"'+(ar==='R'?' class="on"':'')+(tot?'':' disabled')+'>R</button>'+
+    '<button type="button" data-ar="RA" data-arf="'+i+'"'+(ar==='RA'?' class="on"':'')+(tot?'':' disabled')+'>R/A</button>'+
+    (ar==='RA'?'<span class="hjVr" title="Veces que se rechazó antes de aprobarse"><button type="button" data-vr="-1" data-arf="'+i+'">−</button>'+esc(cadenaAR(f))+'<button type="button" data-vr="1" data-arf="'+i+'">+</button></span>':'')+
+    '</div>';
+}
+/* Aviso de rechazos por reprocesar de esa OP y color (en esa línea), como antes en el registro */
+var PEND_RX={};
+if($('hjBody')) $('hjBody').addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-arf]'); if(!b||b.disabled) return; ev.stopPropagation();
+  var i=+b.dataset.arf, f=hoja[i]; if(!f) return;
+  if(b.dataset.ar){ f.rx=b.dataset.ar==='RA'?'RA':'R'; if(f.rx==='RA'&&!f.vr) f.vr=1; }
+  else f.vr=Math.max(1,Math.min(20,(parseInt(f.vr)||1)+(+b.dataset.vr)));
+  guardarHoja(); refrescarTotales(); activarFila(i);
+},true);
+function avisoPend(f){
+  var t=$('tipo').value, op=U(f.op||''), c=U(f.color||'');
+  if(!op||!c||(t!=='LINEAS'&&t!=='SERVINSP')) return '';
+  var k=t+'|'+op, l=PEND_RX[k];
+  if(l===undefined){ PEND_RX[k]=null;
+    sbrRpc('registro_por_reprocesar',{tipo:t,op:op}).then(function(r){
+      var out=[]; ((r&&r.bloques)||[]).forEach(function(b){ (b.filas||[]).forEach(function(x){ out.push({fecha:b.fecha,linea:U(b.linea||''),color:U(x.color||''),lote:x.lote}); }); });
+      PEND_RX[k]=out; pintarHoja();
+    },function(){ PEND_RX[k]=[]; });
+    return ''; }
+  if(!l) return '';
+  var lin=t==='LINEAS'?U($('linea').value||''):'';
+  var m=l.filter(function(x){ return x.color===c && (!lin||!x.linea||x.linea===lin); });
+  if(!m.length) return '';
+  return '<span class="hjPend" title="Rechazos de esta OP y color por reprocesar: '+esc(m.map(function(x){ return x.fecha+' lote '+x.lote; }).join(' · '))+'">⚠ '+m.length+' por reprocesar</span>';
+}
 function pintarHoja(){
   if(!hoja.length) hoja.push(filaNueva());
   $('hjBody').innerHTML = hoja.map(function(f,i){
@@ -4278,7 +4332,7 @@ function pintarHoja(){
     }).join('');
     return '<tr data-f="'+i+'" class="'+(i===filaAct?'act':'')+'">'+
       '<td class="nu">'+(i+1)+'</td>'+
-      '<td><input data-c="op" data-f="'+i+'" value="'+esc(f.op||'')+'" placeholder="OP" autocomplete="off"></td>'+
+      '<td><input data-c="op" data-f="'+i+'" value="'+esc(f.op||'')+'" placeholder="OP" autocomplete="off">'+avisoPend(f)+'</td>'+
       '<td><input data-c="grupo"  data-f="'+i+'" value="'+esc(f.grupo)+'" class="ro" readonly tabindex="-1"></td>'+
       '<td>'+celdaColor(f,i)+'</td>'+
       '<td><input data-c="estilo" data-f="'+i+'" value="'+esc(f.estilo)+'" class="ro" readonly tabindex="-1"></td>'+
@@ -4288,7 +4342,7 @@ function pintarHoja(){
         '<input class="hjAdd" data-af="'+i+'" placeholder="+ defecto…" autocomplete="off">'+
       '</td>'+
       '<td class="nu"><b>'+(tot||'')+'</b></td>'+
-      '<td class="nu">'+(f.muestra?('<span class="hjRes '+(tot>0?'no':'ok')+'">'+(tot>0?'RECHAZADO':'APROBADO')+'</span>'):'')+'</td>'+
+      '<td class="nu">'+celdaAR(f,i)+'</td>'+
       '<td><button class="del" type="button" data-qf="'+i+'">&times;</button></td></tr>';
   }).join('');
 
@@ -4401,7 +4455,7 @@ function refrescarTotales(){
     if(!tr) return;
     var tds=tr.querySelectorAll('td'), tot=totalFila(f);
     tds[8].innerHTML='<b>'+(tot||'')+'</b>';
-    tds[9].innerHTML = f.muestra ? ('<span class="hjRes '+(tot>0?'no':'ok')+'">'+(tot>0?'RECHAZADO':'APROBADO')+'</span>') : '';
+    tds[9].innerHTML = celdaAR(f,i);
   });
 }
 
@@ -4712,11 +4766,12 @@ function bloqueDeHoja(){
       defectos:JSON.stringify(f.defs||[]),
       op:U(f.op||''), codTela:f.codTela||'', descTela:f.descTela||'', eCliente:U(f.eCliente||''),
       reproceso:'0', captura:capturaDeEsteRegistro(), digitador:U($('digitador').value),
+      rxPapel: JSON.stringify({rechazos: (tot>0&&f.rx==='RA') ? Math.max(1,parseInt(f.vr)||1) : 1, aprobada: tot>0&&f.rx==='RA'}),
       token:'T'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'-'+Math.floor(Math.random()*1000)
     };
     return { id:envio.token, envio:envio,
       tipo:NOMBRE_TIPO[t],
-      resultado: tot>0 ? 'RECHAZADO' : 'APROBADO',
+      resultado: tot>0 ? (f.rx==='RA' ? ('RECHAZADO · '+cadenaAR(f)) : 'RECHAZADO') : 'APROBADO',
       defectuosas: tot,
       etiqueta:'OP '+U(f.op)+' · '+U(f.grupo)+' · '+U(f.estilo)+' · '+U(f.color)+' · lote '+N(f.lote)+
                ' · '+U($('auditor').value) };

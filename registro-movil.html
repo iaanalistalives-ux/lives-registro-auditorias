@@ -662,6 +662,7 @@ nav#tabs button.falta .punto{display:block}
 .campo label{display:block;font-size:13px;font-weight:700;color:var(--pet);margin-bottom:4px}
 .campo input,.campo select{width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--borde);border-radius:10px;background:#fff;font-size:17px;color:#1F2D2A}
 .campo input:focus,.campo select:focus{outline:none;border-color:var(--sal)}
+.campo select:disabled{background:#F1F6F4;color:#0E3B36;-webkit-text-fill-color:#0E3B36;opacity:1;font-weight:700;appearance:none;-webkit-appearance:none}
 .campo textarea{width:100%;min-height:96px;padding:10px 12px;border:1.5px solid var(--borde);border-radius:10px;background:#fff;font-size:16px;color:#1F2D2A;font-family:inherit;resize:vertical}
 .campo textarea:focus{outline:none;border-color:var(--sal)}
 .campo.mal input,.campo.mal select{border-color:var(--rojo);background:var(--rojoF)}
@@ -889,7 +890,7 @@ function activo(x){var a=U(x.activo);return a!=='NO'&&a!=='FALSE'&&a!=='0';}
 var CAT={def:[],defCod:{},personal:[],lineas:[]};
 var EDIT=parametro('editar'), EDIT_R=null;
 var S=nuevo();
-var guardados=0, ocupado=false, PUEDE=null, YO='';
+var guardados=0, ocupado=false, PUEDE=null, YO='', AUD_FIJA=false;
 function nuevo(){
   return {tipo:'LINEAS',op:'',filas:[],combo:-1,cli:[],lineas:[],fecha:hoyLima(),auditor:'',auds:[],inspector:'',linea:'',
           cajas:'',lote:'',muestra:'',defs:[],resultado:'',esReaud:'',reprocesaDe:'',motivo:'',obs:'',prev:null,tocado:false,porTipo:{}};
@@ -928,6 +929,7 @@ function personas(rol){
 }
 function pintarListas(){
   opciones($('auditor'),personas('AUDITORA'),'Elige la auditora…',S.auditor);
+  $('auditor').disabled=AUD_FIJA&&!EDIT;
   opciones($('inspector'),personas('INSPECTORA'),'Elige la inspectora…',S.inspector);
   opciones($('linea'),CAT.lineas,'Elige la línea…',S.linea);
   opciones($('audMas'),personas('AUDITORA').filter(function(n){return n!==S.auditor&&S.auds.indexOf(n)<0;}),'＋ Agregar otra auditora…','');
@@ -1417,12 +1419,24 @@ function inicio(){
     var bt=b&&(b.tocado||Object.keys(b.porTipo||{}).some(function(k){return b.porTipo[k]&&b.porTipo[k].tocado;}));
     if(bt){S=Object.assign(nuevo(),b);S.porTipo=S.porTipo||{};S.prev=null;Object.keys(S.porTipo).forEach(function(k){if(S.porTipo[k])S.porTipo[k].prev=null;});msg('Se recuperó lo que no llegaste a guardar.','ok');}
     else{var t=U(parametro('tipo'));if(NOMBRE[t])S.tipo=t;}
-    if(!S.auditor&&YO&&CAT.personal.some(function(p){return p.nombre===YO;}))S.auditor=YO;
+    fijarAuditora();
   }).then(function(){
     $('cargaIni').style.display='none';irA('lote');
     $('fecha').value=S.fecha;$('lote').value=S.lote;$('muestra').value=S.muestra;$('cajas').value=S.cajas;$('obs').value=S.obs||'';$('op').value=S.op;
-    pintarAuds();ponerTipo(S.tipo,true);revisarPrevias();
+    pintarAuds();ponerTipo(S.tipo,true);revisarPrevias();esperarUsuario(0);
   }).catch(function(e){$('cargaIni').innerHTML='<b style="color:#B42318">'+esc(e.message)+'</b><br><button type="button" onclick="location.reload()" style="margin-top:12px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #DCE5E2;background:#fff;color:#0F7A5A;font-weight:700">Reintentar</button>';});
+}
+/* 11/12/2026 (Christian): la auditora sale sola según el usuario que entró y queda fija.
+   Si quien entra no es del catálogo de personal (ej. Datos e IA), elige de la lista. Al modificar se respeta la original. */
+function fijarAuditora(){
+  if(EDIT||!YO||!CAT.personal.some(function(p){return p.nombre===YO;}))return false;
+  AUD_FIJA=true;
+  if(S.auditor!==YO){S.auditor=YO;S.auds=S.auds.filter(function(x){return x!==YO;});}
+  return true;
+}
+function esperarUsuario(n){
+  if(EDIT||AUD_FIJA||n>3)return;
+  setTimeout(function(){quienSoy().then(function(y){if(y)YO=y;if(fijarAuditora()){pintarAuds();todo(true);}else esperarUsuario(n+1);});},1500);
 }
 function buscarOpEdicion(){
   if(S.tipo==='CLIENTE')return;

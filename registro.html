@@ -783,6 +783,16 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
      Todo lo de digitar entra sin bajar; el historial va debajo. */
   .cap2{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start;}
   .capL,.capR{min-width:0;}
+  /* 11/12/2026 · Empaque como el FO-234: línea de producto, check list y detalle por caja */
+  #wEmpExtra .ckG{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px;margin:4px 0 8px;font-size:12.5px}
+  #wEmpExtra .ckG label{display:flex!important;gap:6px;align-items:center;justify-content:flex-start;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px;color:inherit;margin:0;text-align:left}
+  #wEmpExtra .ckG input{width:auto;min-height:0;margin:0;flex:0 0 auto}
+  #wEmpExtra table{width:100%;border-collapse:collapse;font-size:13px}
+  #wEmpExtra td,#wEmpExtra th{padding:2px 3px}
+  #wEmpExtra td input,#wEmpExtra td select{width:100%;min-height:30px;padding:3px 5px}
+  #wEmpExtra tr.mal td{background:#FEF3F2}
+  #wEmpExtra .cjB{display:flex;gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap}
+  @media(max-width:700px){ #wEmpExtra .ckG{grid-template-columns:1fr 1fr} }
   .capR{border-left:1px solid var(--warm);padding-left:14px;}
   .rot{font-size:11px;font-weight:700;color:var(--slate);text-transform:uppercase;
        letter-spacing:.4px;margin-bottom:6px;}
@@ -1139,6 +1149,17 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
         <div id="tagsDer" class="tagsDer"></div>
       </div>
 
+      <div id="wEmpExtra" style="display:none;margin-top:10px">
+        <div class="row">
+          <div class="f" id="wLinProd"><label for="linProd">Línea de producto (usuario)</label><select id="linProd"></select></div>
+        </div>
+        <div class="rot" style="margin-top:6px">Check list <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--stone)">· opcional: marca lo que está correcto</span></div>
+        <div class="ckG" id="ckG"></div>
+        <div class="rot">Detalle por caja <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--stone)" id="cjTot">· opcional</span></div>
+        <table><thead><tr><th style="width:70px">N° caja</th><th style="width:170px">Color</th><th style="width:78px">Talla</th><th style="width:78px">Cantidad</th><th style="width:62px">A/R</th><th>Comentario</th><th style="width:30px"></th></tr></thead><tbody id="cjTb"></tbody></table>
+        <div class="cjB"><button type="button" class="btn sec" id="cjTalla">+ Otra talla (misma caja)</button><button type="button" class="btn sec" id="cjNueva">+ Otra caja</button></div>
+      </div>
+
       <div class="ver ok" id="ver"></div>
 
       <div class="acciones">
@@ -1373,7 +1394,7 @@ var CAMPOS = {
   /* Sin taller: el encajado siempre se hace en LIVES. En las 1 261 auditorías
      de empaque del histórico ese campo tiene un único valor, así que pedirlo
      era un paso de más. Se manda fijo al guardar. */
-  EMPAQUE:  ['wOp','wTela','wAuditor','wPo','wDestino','wCajas','wResultado'],
+  EMPAQUE:  ['wOp','wTela','wAuditor','wPo','wDestino','wCajas','wResultado','wEmpExtra'],
   CLIENTE:  ['wOp','wTela','wPedido','wDestino','wLineas','wResultado'],
   /* Sin el nivel AQL: Athina transcribe un papel donde el resultado ya está
      decidido, y que el sistema le discuta el veredicto solo la hace dudar de lo
@@ -1385,7 +1406,7 @@ var CAMPOS = {
 var TODOS_COND = ['wOp','wTela','wLineas','wAuditor','wInspector','wLinea','wECliente',
                   'wProcFinal','wIntExt','wProceso','wServicio','wAudTaller',
                   'wPo','wPedido','wDestino','wCajas','wDerivados','wLicencia',
-                  'wResultado','wNivelAql','wReproceso'];
+                  'wResultado','wNivelAql','wReproceso','wEmpExtra'];
 /* Dónde es obligatorio decir quién auditó. */
 var PIDE_AUDITOR = { LINEAS:true, SERVINSP:true, EMPAQUE:true, FINAL:true, CLIENTE:false };
 
@@ -3216,6 +3237,7 @@ function validar(){
     return 'Las cajas revisadas no pueden ser más que las del despacho.';
   if((t==='EMPAQUE'||t==='CLIENTE') && !T($('resultado').value))
     return 'Falta elegir el resultado.';
+  if(t==='EMPAQUE'){ var ef=empFalta(); if(ef){ pintarEmp(true); return ef; } }
   if(t==='FINAL' && !T($('servicio').value) && U($('intExt').value)==='EXTERNO')
     return 'Falta el taller.';
   /* Si el papel aprueba un lote que el AQL rechaza, tiene que decir quién lo
@@ -3287,6 +3309,7 @@ function guardar(){
         ? unicosDe(lineas.map(function(l){ return l.destino; })).map(function(d){ return {codigo:U(d), via:''}; })
         : (T($('destino').value) ? [{codigo:U($('destino').value), via:''}] : []) ),
     cajas: N($('cajas').value),
+    empaqueExtra: t==='EMPAQUE' ? JSON.stringify(empEnvio()) : '',
     derivados: ders.filter(function(d){ return d.cantidad>0; })
                    .map(function(d){ return d.nombre+' '+d.cantidad; }).join('-'),
     derivadosDet: JSON.stringify(ders.filter(function(d){ return d.cantidad>0; })),
@@ -3539,7 +3562,11 @@ function cuerpoDirecto(envio){
       return { cod: d.cod||'', categoria: d.categoria||d.nombre||'', subtipo: d.subtipo||'',
                nombre: d.nombre||d.categoria||'', cantidad: d.cantidad, nota: d.nota||'' };
     }),
-    audTaller: envio.audTaller || '', liquidado: envio.liquidado === '1' || envio.liquidado === 'SÍ'
+    audTaller: envio.audTaller || '', liquidado: envio.liquidado === '1' || envio.liquidado === 'SÍ',
+    /* Rx05 (11/12/2026): check list, detalle por caja y línea de producto de Empaque */
+    checklist: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).checklist : undefined,
+    cajasDetalle: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).cajasDetalle : undefined,
+    lineaProducto: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProducto : undefined
   };
 }
 
@@ -3686,6 +3713,76 @@ function pintarLog(){
 }
 
 /* Limpia solo lo del registro; lo fijo (auditora, línea, fecha) se queda. */
+/* ---------------- Empaque: línea de producto, check list y detalle por caja (Rx05, 11/12/2026) ---------------- */
+function escA(v){ return esc(v).replace(/"/g,'&quot;'); }
+var EMP={ck:[],cajas:[],linProd:'',tallasOp:[],op:'',cargado:false,cat:{ck:[],tallas:[],lin:[]}};
+function empCatalogos(){
+  function v(n){ return sbrLeer(n,'codigo,nombre,orden').catch(function(){ return []; }); }
+  Promise.all([v('publico_ref_checklist_empaque'),v('publico_ref_tallas'),v('publico_ref_lineas_producto')]).then(function(r){
+    EMP.cat.ck=r[0]; EMP.cat.tallas=r[1].map(function(x){ return U(x.codigo); }); EMP.cat.lin=r[2]; pintarEmp();
+  });
+}
+function empTallas(op){
+  EMP.tallasOp=[]; if(!op) return;
+  fetch(SBR_URL+'/rest/v1/publico_ref_tallas_op?select=codigo,orden&order=orden.asc&op=eq.'+encodeURIComponent(op),{headers:{apikey:SBR_KEY},cache:'no-store'})
+    .then(function(r){ return r.ok?r.json():[]; },function(){ return []; })
+    .then(function(l){ if(EMP.op!==op) return; EMP.tallasOp=l.map(function(x){ return U(x.codigo); }); pintarEmp(); });
+}
+function empColores(){
+  var op=U(OP_RESUELTA||EMP.op||''), l=[], c=U($('color').value)||EMP.colorEd||'';
+  if(c) l.push(c);
+  (OPS_FILAS||[]).forEach(function(r){ var k=U(r.color); if(U(r.op)===op && k && l.indexOf(k)<0) l.push(k); });
+  EMP.cajas.forEach(function(x){ if(x.color && l.indexOf(x.color)<0) l.push(x.color); });
+  return l;
+}
+function empFila(x){ var f=[]; if(!T(x.caja)) f.push('n° de caja'); if(!x.color) f.push('color'); if(!x.talla) f.push('talla'); if(!(N(x.cantidad)>0)) f.push('cantidad'); if(!x.ar) f.push('A/R'); return f; }
+function empFalta(){ for(var i=0;i<EMP.cajas.length;i++){ var f=empFila(EMP.cajas[i]); if(f.length) return 'Detalle por caja, fila '+(i+1)+': falta '+f.join(', ')+'.'; } return ''; }
+function empEnvio(){
+  return { checklist: EMP.cat.ck.length ? EMP.ck.slice() : undefined,
+           cajasDetalle: EMP.cajas.map(function(x){ return {caja:T(x.caja),color:x.color,talla:x.talla,cantidad:N(x.cantidad),ar:x.ar,comentario:T(x.comentario)}; }),
+           lineaProducto: EMP.cat.lin.length ? EMP.linProd : undefined };
+}
+function empTot(){
+  var n=EMP.cajas.map(function(x){ return T(x.caja); }).filter(function(v,i,a){ return v && a.indexOf(v)===i; }).length;
+  var pr=EMP.cajas.reduce(function(s,x){ return s+N(x.cantidad); },0);
+  $('cjTot').textContent=EMP.cajas.length ? ('· '+n+' caja(s) · '+pr+' prendas') : '· opcional';
+}
+function pintarEmp(conFaltas){
+  if(!$('wEmpExtra')) return;
+  var lp='<option value="">Elegir…</option>';
+  EMP.cat.lin.forEach(function(c){ lp+='<option value="'+escA(U(c.codigo))+'"'+(U(c.codigo)===EMP.linProd?' selected':'')+'>'+escA(c.nombre)+'</option>'; });
+  if(EMP.linProd && !EMP.cat.lin.some(function(c){ return U(c.codigo)===EMP.linProd; })) lp+='<option value="'+escA(EMP.linProd)+'" selected>'+escA(EMP.linProd)+'</option>';
+  $('linProd').innerHTML=lp; $('wLinProd').style.display=EMP.cat.lin.length?'':'none';
+  $('ckG').innerHTML=EMP.cat.ck.map(function(c){ var k=U(c.codigo); return '<label><input type="checkbox" data-ck="'+escA(k)+'"'+(EMP.ck.indexOf(k)>=0?' checked':'')+'> '+escA(c.nombre)+'</label>'; }).join('');
+  var cols=empColores(), tls=EMP.tallasOp.slice(); EMP.cat.tallas.forEach(function(t){ if(tls.indexOf(t)<0) tls.push(t); });
+  $('cjTb').innerHTML=EMP.cajas.map(function(x,i){
+    function sel(k,l){ return '<select data-k="'+k+'"><option value=""></option>'+l.map(function(o){ return '<option'+(o===x[k]?' selected':'')+'>'+escA(o)+'</option>'; }).join('')+'</select>'; }
+    return '<tr data-i="'+i+'"'+(conFaltas&&empFila(x).length?' class="mal"':'')+'><td><input type="text" data-k="caja" maxlength="10" value="'+escA(x.caja)+'"></td><td>'+sel('color',cols)+'</td><td>'+sel('talla',tls)+'</td>'+
+      '<td><input type="number" min="1" data-k="cantidad" value="'+escA(x.cantidad)+'"></td><td>'+sel('ar',['A','R'])+'</td>'+
+      '<td><input type="text" data-k="comentario" maxlength="200" value="'+escA(x.comentario)+'"></td><td><button type="button" class="btn sec" data-cx="'+i+'" title="Quitar fila" style="padding:2px 8px">✕</button></td></tr>';
+  }).join('');
+  empTot();
+}
+function empAgregar(misma){
+  var u=EMP.cajas[EMP.cajas.length-1], n={caja:'1',color:U($('color').value)||EMP.colorEd||'',talla:'',cantidad:'',ar:'',comentario:''};
+  if(u){ n.color=u.color||n.color; n.caja=misma?u.caja:(/^\d+$/.test(T(u.caja))?String(+u.caja+1):''); }
+  EMP.cajas.push(n); EMP.cargado=true; pintarEmp();
+  var f=$('cjTb').lastElementChild; if(f){ var el=f.querySelector(misma?'[data-k="talla"]':'[data-k="caja"]'); if(el) el.focus(); }
+}
+function empEventos(){
+  $('linProd').addEventListener('change',function(){ EMP.linProd=this.value; EMP.cargado=true; });
+  $('ckG').addEventListener('change',function(e){ var k=e.target.dataset.ck; if(!k) return; var i=EMP.ck.indexOf(k); if(e.target.checked){ if(i<0) EMP.ck.push(k); } else if(i>=0) EMP.ck.splice(i,1); EMP.cargado=true; });
+  function cambio(e){ var k=e.target.dataset.k, tr=e.target.closest('tr'); if(!k||!tr) return; var x=EMP.cajas[+tr.dataset.i]; if(!x) return; x[k]=e.target.value; EMP.cargado=true; empTot(); if(tr.classList.contains('mal')&&!empFila(x).length) tr.classList.remove('mal'); }
+  $('cjTb').addEventListener('input',cambio); $('cjTb').addEventListener('change',cambio);
+  $('cjTb').addEventListener('click',function(e){ var b=e.target.closest('[data-cx]'); if(!b) return; EMP.cajas.splice(+b.dataset.cx,1); EMP.cargado=true; pintarEmp(); });
+  $('cjTalla').addEventListener('click',function(){ empAgregar(true); });
+  $('cjNueva').addEventListener('click',function(){ empAgregar(false); });
+  /* las tallas salen de la OP elegida (Packing) y, si no las tiene, de la lista general */
+  setInterval(function(){ var op=U(OP_RESUELTA||''); if($('tipo').value==='EMPAQUE' && !editando && op!==EMP.op){ EMP.op=op; empTallas(op); pintarEmp(); } },800);
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ empEventos(); empCatalogos(); });
+else setTimeout(function(){ empEventos(); empCatalogos(); },0);
+
 function limpiarRegistro(exito){
   /* Athina digita varias auditorías seguidas del mismo grupo cambiando estilo o
      color. Al agregar a la lista se conserva lo que ella marcó arriba, así no
@@ -3702,6 +3799,7 @@ function limpiarRegistro(exito){
   $('reproceso').checked=false;
   $('licencia').checked=false; $('resultado').value=''; pintarResBtns();
   defs=[]; ders=[]; pintarDers(); lineas=[]; pintarLineas();
+  EMP.ck=[]; EMP.cajas=[]; EMP.linProd=''; EMP.cargado=false; pintarEmp();
   OPS_CLI=[]; if(typeof pintarOpsCli==='function') pintarOpsCli();
   reprocesaDe=''; motivoRep=''; PEND_ACT=[];
   if($('audTaller')) $('audTaller').value='';
@@ -3753,6 +3851,9 @@ function editar(idAud){
     else $('auditor').value=la[0]||T(g.AUDITOR);
     $('inspector').value=T(g.INSPECTOR);
     $('linea').value=T(g.LINEA);
+    if(t==='EMPAQUE'){ EMP.ck=(r.checklist||[]).map(U); EMP.linProd=r.lineaProducto?U(r.lineaProducto.codigo):'';
+      EMP.cajas=(r.cajasDetalle||[]).map(function(x){ return {caja:T(x.caja),color:U(x.color),talla:U(x.talla),cantidad:N(x.cantidad)||'',ar:U(x.ar),comentario:T(x.comentario)}; });
+      EMP.cargado=!!(r.checklist||r.cajasDetalle); EMP.op=U(g.OP); EMP.colorEd=U(g.COLOR); empTallas(EMP.op); pintarEmp(); }
 
     $('grupo').value=T(g.GRUPO); $('estilo').value=T(g.ESTILO); $('color').value=T(g.COLOR);
     $('eCliente').value=T(g.E_CLIENTE);
@@ -3889,6 +3990,9 @@ function cuerpoCorreccionFormulario(){
     inspector: U($('inspector').value), linea: t==='LINEAS' ? $('linea').value : '',
     servicio: t==='EMPAQUE' ? 'LIVES' : U($('servicio').value),
     cajas: N($('cajas').value) || null, pedido: N($('pedido').value) || '',
+    checklist: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().checklist : undefined,
+    cajasDetalle: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().cajasDetalle : undefined,
+    lineaProducto: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().lineaProducto : undefined,
     colores: (t==='CLIENTE' && lineas.length) ? lineas.map(function(l){ return {color:l.color, po:l.po, eCliente:l.eCliente}; })
                                                : [{color:U($('color').value), po:U($('po').value), eCliente:U($('eCliente').value)}],
     destinos: destinosR,

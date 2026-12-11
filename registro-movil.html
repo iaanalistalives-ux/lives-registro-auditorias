@@ -747,6 +747,9 @@ nav#tabs button.falta .punto{display:block}
 #listo .ic{width:64px;height:64px;border-radius:50%;background:var(--verdeF);color:var(--sal);font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
 #listo h2{margin:0 0 6px;font-size:20px;color:var(--pet)}
 #listo p{margin:0 0 16px;color:var(--gris)}
+#cBloque .bl{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--borde);font-size:14px}
+#cBloque .bl:last-child{border-bottom:0}
+#cBloque .bl b.ok{color:#0F7A5A}#cBloque .bl b.no{color:#B42318}
 #listo button{display:block;width:100%;min-height:50px;border-radius:12px;font-weight:800;font-size:16px;margin-top:8px;cursor:pointer}
 #listo .si{border:0;background:var(--sal);color:#fff}
 #listo .no{border:1px solid var(--borde);background:#fff;color:var(--sal)}
@@ -780,6 +783,7 @@ nav#tabs button.falta .punto{display:block}
 
   <!-- ====== LOTE ====== -->
   <section class="panel" id="p_lote">
+    <div class="card" id="cBloque" style="display:none"><div class="rot" id="bloqueTit"></div><div id="bloqueLst"></div></div>
     <div class="card" id="cCombos" style="display:none">
       <div class="rot" id="combosTit">¿Qué color y PO auditas?</div>
       <div id="combos"></div>
@@ -839,7 +843,7 @@ nav#tabs button.falta .punto{display:block}
 <div id="pie"><div class="in"><div id="ver"><span>Veredicto</span><b id="verTxt">—</b></div><button type="button" id="btnGuardar">GUARDAR</button></div><div id="msg"></div></div>
 
 <div id="listo" role="dialog" aria-modal="true" aria-labelledby="listoT"><div class="caja"><div class="ic">✓</div><h2 id="listoT">Guardado</h2><p id="listoP"></p>
-  <button type="button" class="si" id="listoOtra">Registrar otra</button><button type="button" class="no" id="listoCerrar">Terminar</button></div></div>
+  <button type="button" class="si" id="listoOtra">Registrar otra</button><button type="button" class="no" id="listoNueva" style="display:none">Otra inspectora</button><button type="button" class="no" id="listoCerrar">Terminar</button></div></div>
 
 <script>
 (function(){
@@ -893,11 +897,11 @@ var S=nuevo();
 var guardados=0, ocupado=false, PUEDE=null, YO='', AUD_FIJA=false;
 function nuevo(){
   return {tipo:'LINEAS',op:'',filas:[],combo:-1,cli:[],lineas:[],fecha:hoyLima(),auditor:'',auds:[],inspector:'',linea:'',
-          cajas:'',lote:'',muestra:'',defs:[],resultado:'',esReaud:'',reprocesaDe:'',motivo:'',obs:'',prev:null,tocado:false,porTipo:{}};
+          cajas:'',lote:'',muestra:'',defs:[],resultado:'',esReaud:'',reprocesaDe:'',motivo:'',obs:'',prev:null,tocado:false,porTipo:{},bloque:'',bloqueLista:[]};
 }
 /* 11/12/2026: cada proceso (Líneas, Serv. Inspección, Empaque) guarda su propio avance: OP, lote, defectos y cierre
    no pasan de un proceso a otro. Fecha, auditora(s), inspectora y línea sí se comparten. */
-var PROPIO=['op','filas','combo','cli','lineas','cajas','lote','muestra','defs','resultado','esReaud','reprocesaDe','motivo','obs','prev','tocado','token'];
+var PROPIO=['op','filas','combo','cli','lineas','cajas','lote','muestra','defs','resultado','esReaud','reprocesaDe','motivo','obs','prev','tocado','token','bloque','bloqueLista'];
 function propioDe(x){var o={};PROPIO.forEach(function(k){o[k]=x[k];});return o;}
 function hayTrabajo(){if(S.tocado)return true;for(var k in S.porTipo){if(S.porTipo[k]&&S.porTipo[k].tocado)return true;}return false;}
 function guardarBorrador(){if(EDIT)return;try{if(hayTrabajo())localStorage.setItem(BORR,JSON.stringify(S));else localStorage.removeItem(BORR);}catch(e){}}
@@ -1036,6 +1040,14 @@ function pintarOp(){
   }
   $('datos').innerHTML=d.map(function(x){return '<div><span>'+esc(x[0])+'</span><b>'+esc(x[1]||'—')+'</b></div>';}).join('');
   $('cDatos').style.display=d.length?'':'none';
+}
+function esBloque(){return S.tipo==='LINEAS'||S.tipo==='SERVINSP';}
+function pintarBloque(){
+  var l=S.bloqueLista||[], c=$('cBloque');
+  if(EDIT||!esBloque()||!l.length){c.style.display='none';return;}
+  c.style.display='';
+  $('bloqueTit').textContent='Inspectora '+(S.inspector||'—')+' · '+l.length+' auditoría'+(l.length>1?'s':'')+' guardada'+(l.length>1?'s':'');
+  $('bloqueLst').innerHTML=l.map(function(x){return '<div class="bl"><span>OP '+esc(x.op)+' · '+esc(x.color||'—')+' · lote '+fmt(x.lote)+'</span><b class="'+(x.res==='APROBADO'?'ok':'no')+'">'+esc(x.res)+'</b></div>';}).join('');
 }
 function uniq(v,i,a){return v&&a.indexOf(v)===i;}
 function pedidoTotal(){return S.lineas.reduce(function(s,l){return s+N(l.pedido);},0);}
@@ -1186,7 +1198,7 @@ var mostrarFaltas=false;
 
 /* ---------------- pintar todo ---------------- */
 function todo(sinPrev){
-  pintarOp();pintarListas();pintarDefs();pintarRes();pintarResumen();
+  pintarOp();pintarListas();pintarDefs();pintarRes();pintarResumen();pintarBloque();
   if(!sinPrev)pintarPrev();
   if(mostrarFaltas){var e=errores();marcar(e);if(msgFalta){if(e.length)msg(e[0].m,'err');else{msg('');}msgFalta=!!e.length;}}
   guardarBorrador();
@@ -1228,7 +1240,7 @@ function payload(){
     observacion:t==='EMPAQUE'?T(S.obs):'',
     codTela:EDIT?U((EDIT_R.registro||{}).COD_TELA):(a.codTela||''),descTela:EDIT?T((EDIT_R.registro||{}).DESC_TELA):(a.descTela||''),eCliente:eCli,
     colores:colores,destinos:destinos,defectos:defs,resultado:resultado(),
-    token:S.token||(S.token='M'+Date.now()+'-'+Math.random().toString(36).slice(2,9)),
+    token:S.token||(S.token=(S.bloque||(S.bloque='M'+Date.now()))+'-'+Math.random().toString(36).slice(2,9)),
     derivados:[],audTaller:'',liquidado:false,usuario:YO
   };
 }
@@ -1252,19 +1264,29 @@ function guardar(){
     guardados++;S.tocado=false;guardarBorrador();
     $('listoT').textContent=EDIT?'Corrección guardada':'Auditoría guardada';
     $('listoP').textContent=NOMBRE[S.tipo]+' · OP '+(p.op||'')+' · '+(r.resultado||p.resultado||'')+(r.nAuditoria>1?(' · '+r.nAuditoria+'.ª auditoría del lote'):'')+(r.repetido?' · ya estaba guardada, no se duplicó':'');
+    if(!EDIT&&esBloque()){var cg=S.combo>=0?S.filas[S.combo]:{};S.bloqueLista=(S.bloqueLista||[]).concat([{op:p.op,color:cg.color||'',lote:N(S.lote),res:r.resultado||p.resultado||''}]);}
+    var bq=!EDIT&&esBloque();
+    $('listoOtra').textContent=bq?'+ Otra de '+(S.inspector||'esta inspectora'):'Registrar otra';
+    $('listoNueva').style.display=bq?'':'none';
     $('listoOtra').style.display=EDIT?'none':'';
     $('listo').classList.add('on');
     try{parent.postMessage({lsRegAud:1,tipo:'guardado'},'*');}catch(x){}
   }).catch(function(err){msg(err.message+' No se perdió nada: vuelve a presionar Guardar.','err');})
   .then(function(){ocupado=false;b.disabled=PUEDE===false;b.textContent='GUARDAR';});
 }
-function otra(){
-  var keep={tipo:S.tipo,fecha:S.fecha,auditor:S.auditor,auds:S.auds.slice(),inspector:S.inspector,linea:S.linea,porTipo:S.porTipo};
+function otra(nuevaInsp){
+  /* 11/12/2026 (Christian): en Líneas y Serv. Inspección la auditora revisa varias OPs o lotes de una misma inspectora:
+     «+ Otra de …» sigue en el mismo bloque (misma inspectora, y la OP y color quedan puestos por si repite);
+     «Otra inspectora» cierra el bloque. Cada auditoría se guarda sola; el bloque las une por el inicio del token. */
+  var bq=esBloque()&&!nuevaInsp;
+  var keep={tipo:S.tipo,fecha:S.fecha,auditor:S.auditor,auds:S.auds.slice(),inspector:nuevaInsp?'':S.inspector,linea:S.linea,porTipo:S.porTipo};
+  if(bq){keep.bloque=S.bloque;keep.bloqueLista=S.bloqueLista;keep.op=S.op;keep.filas=S.filas;keep.combo=S.combo;}
   S=nuevo();Object.assign(S,keep);mostrarFaltas=false;marcar([]);
-  $('op').value='';$('lote').value='';$('muestra').value='';$('cajas').value='';$('obs').value='';$('qdef').value='';$('defRes').innerHTML='';
+  $('op').value=S.op||'';$('lote').value='';$('muestra').value='';$('cajas').value='';$('obs').value='';$('qdef').value='';$('defRes').innerHTML='';
   $('listo').classList.remove('on');msg('');irA('lote');ponerTipo(S.tipo,true);
   $('opMsg').className='hint';$('opMsg').textContent='Escribe la OP y elígela de la lista: grupo, estilo, color y PO salen solos de la base de OPs.';
-  setTimeout(function(){$('op').focus();},50);
+  setTimeout(function(){if(S.op)$('lote').focus();else if(nuevaInsp)$('inspector').focus();else $('op').focus();},50);
+  if(S.op)S.tocado=false;
 }
 function terminar(){
   $('listo').classList.remove('on');
@@ -1369,7 +1391,7 @@ $('cliChips').addEventListener('click',function(e){var b=e.target.closest('[data
   S.lineas=S.lineas.filter(function(l){return l.op!==c.op;});todo();revisarPrevias();});
 $('fecha').addEventListener('change',function(){S.fecha=this.value;S.tocado=true;todo(true);});
 $('auditor').addEventListener('change',function(){S.auditor=this.value;S.auds=S.auds.filter(function(x){return x!==S.auditor;});S.tocado=true;todo(true);});
-$('inspector').addEventListener('change',function(){S.inspector=this.value;S.tocado=true;todo(true);});
+$('inspector').addEventListener('change',function(){if(S.bloqueLista&&S.bloqueLista.length&&this.value!==S.inspector){S.bloque='';S.bloqueLista=[];}S.inspector=this.value;S.tocado=true;todo(true);});
 $('linea').addEventListener('change',function(){S.linea=this.value;S.tocado=true;todo(true);});
 $('audMas').addEventListener('change',function(){if(this.value&&S.auds.indexOf(this.value)<0)S.auds.push(this.value);this.value='';S.tocado=true;pintarAuds();todo(true);});
 function pintarAuds(){$('audChips').innerHTML=S.auds.map(function(n,i){return '<span class="chip">'+esc(n)+'<button type="button" data-qa="'+i+'" aria-label="Quitar">✕</button></span>';}).join('');}
@@ -1393,7 +1415,8 @@ $('prev').addEventListener('input',function(e){if(e.target.id==='motivo'){S.moti
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)irA(b.dataset.p);});
 document.addEventListener('click',function(e){var b=e.target.closest('[data-ir]');if(b)irA(b.dataset.ir);});
 $('btnGuardar').onclick=guardar;
-$('listoOtra').onclick=otra;
+$('listoOtra').onclick=function(){otra(false);};
+$('listoNueva').onclick=function(){otra(true);};
 $('listoCerrar').onclick=terminar;
 
 /* lo que consulta la ventana de Auditorías de Planta al cerrar */

@@ -637,6 +637,15 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .row{display:flex;gap:12px;flex-wrap:wrap;}
   .f{flex:1;min-width:120px;}
   .f.sm{max-width:120px;}
+  .resBtns{display:flex;gap:8px;}
+  .resBtns button{min-width:130px;min-height:40px;padding:0 16px;border:1.5px solid var(--warm);border-radius:9px;background:#fff;
+    color:var(--petrol);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;}
+  .resBtns button:hover{border-color:var(--sage);}
+  .resBtns button.on[data-r="APROBADO"]{background:var(--sage);border-color:var(--sage);color:#fff;}
+  .resBtns button.on[data-r="RECHAZADO"]{background:var(--rose);border-color:var(--rose);color:#fff;}
+  html[data-tema="oscuro"] .resBtns button{background:#112A25;border-color:#28463F;color:#E3ECE9;}
+  html[data-tema="oscuro"] .resBtns button.on[data-r="APROBADO"]{background:#0F7A5A;border-color:#0F7A5A;color:#fff;}
+  html[data-tema="oscuro"] .resBtns button.on[data-r="RECHAZADO"]{background:#B42318;border-color:#B42318;color:#fff;}
   label{display:block;font-size:11.5px;font-weight:700;color:var(--slate);margin-bottom:3px;text-transform:uppercase;letter-spacing:.3px;}
   /* Todo lo que se digita va en MAYÚSCULAS, en pantalla y al guardar: en el
      histórico el mismo dato escrito de dos formas salía como dos barras
@@ -1071,13 +1080,18 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
       <div class="vacio" id="vacio">Sin defectos. Si la auditoría salió limpia, guarda directo.</div>
 
       <div class="row" id="wResultado" style="margin-top:6px;display:none">
-        <div class="f sm">
-          <label for="resultado">Resultado</label>
-          <select id="resultado">
+        <div class="f" style="flex:0 0 auto">
+          <label>Resultado</label>
+          <!-- 11/12/2026 (Christian): botones en vez de lista; la lista queda escondida y es la que guarda el valor -->
+          <select id="resultado" style="display:none" aria-hidden="true" tabindex="-1">
             <option value="">Elegir…</option>
             <option value="APROBADO">APROBADO</option>
             <option value="RECHAZADO">RECHAZADO</option>
           </select>
+          <div class="resBtns" id="resBtns" role="group" aria-label="Resultado">
+            <button type="button" data-r="APROBADO">APROBADO</button>
+            <button type="button" data-r="RECHAZADO">RECHAZADO</button>
+          </div>
         </div>
         <!-- Autorización para pasar por aprobado un lote que el AQL rechaza. Es el
              mismo mecanismo que tiene la auditora en planta: no se puede cambiar el
@@ -2893,7 +2907,12 @@ function afinarOverride(){
   if(!hace){ if($('ovWho')) $('ovWho').value=''; if($('ovWhy')) $('ovWhy').value=''; }
 }
 
+function pintarResBtns(){
+  var b=$('resBtns'); if(!b) return; var v=U($('resultado').value);
+  Array.prototype.forEach.call(b.children,function(x){ var on=x.dataset.r===v; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on); });
+}
 function veredicto(){
+  pintarResBtns();
   var t=$('tipo').value, tot=totalDef(), mu=N($('muestra').value), v=$('ver');
   var h=$('hMuestra');
   if(mu>0 && tot>mu){ h.className='hint err'; h.textContent='Hay más defectuosas ('+tot+') que la muestra ('+mu+').'; }
@@ -3365,7 +3384,7 @@ function cargarEnvioEnForm(e){
   $('servicio').value=e.servicio||''; $('intExt').value=e.intExt||'INTERNO';
   $('proceso').value=e.proceso||'COSTURA'; $('nivelAql').value=e.nivelAql||'1.5';
   reflejarProcesoFinal();
-  $('resultado').value=e.resultado||''; $('licencia').checked=e.licencia==='1';
+  $('resultado').value=e.resultado||''; pintarResBtns(); $('licencia').checked=e.licencia==='1';
   $('reproceso').checked=e.reproceso==='1';
   try{ $('destino').value=(JSON.parse(e.destinos)[0]||{}).codigo||''; }catch(err){}
   try{ defs=JSON.parse(e.defectos)||[]; }catch(err){ defs=[]; }
@@ -3681,7 +3700,7 @@ function limpiarRegistro(exito){
     function(id){ var e=$(id); if(e && !mantener[id]) e.value=''; });
   if(!mantener.grupo) $('cliente').value='';
   $('reproceso').checked=false;
-  $('licencia').checked=false; $('resultado').value='';
+  $('licencia').checked=false; $('resultado').value=''; pintarResBtns();
   defs=[]; ders=[]; pintarDers(); lineas=[]; pintarLineas();
   OPS_CLI=[]; if(typeof pintarOpsCli==='function') pintarOpsCli();
   reprocesaDe=''; motivoRep=''; PEND_ACT=[];
@@ -3746,7 +3765,7 @@ function editar(idAud){
     $('reproceso').checked = N(g.REPROCESO)===1;
     $('licencia').checked = N(g.LICENCIA)===1 || U(g.TIPO_LIC)==='LICENCIA';
     var niv=T(g.NIVEL_AQL); if(['1.0','1.5','2.5'].indexOf(niv)>=0) $('nivelAql').value=niv;
-    $('resultado').value = (['APROBADO','RECHAZADO'].indexOf(U(g.RESULTADO))>=0) ? U(g.RESULTADO) : '';
+    $('resultado').value = (['APROBADO','RECHAZADO'].indexOf(U(g.RESULTADO))>=0) ? U(g.RESULTADO) : ''; pintarResBtns();
     if($('ovWho')) $('ovWho').value=T(g.OVERRIDE_AUTORIZA);
     if($('ovWhy')) $('ovWhy').value=T(g.OVERRIDE_MOTIVO);
 
@@ -5052,6 +5071,11 @@ $('tipo').addEventListener('change', function(){
 });
 ['resultado'].forEach(function(id){
   var e=$(id); if(e) e.addEventListener('change', veredicto);
+});
+$('resBtns').addEventListener('click',function(e){
+  var b=e.target.closest('[data-r]'); if(!b) return;
+  var s=$('resultado'); s.value=b.dataset.r; pintarResBtns();
+  s.dispatchEvent(new Event('change',{bubbles:true}));
 });
 ['licencia','lote','cajas'].forEach(function(id){
   var e=$(id); if(e) e.addEventListener('input', veredicto);

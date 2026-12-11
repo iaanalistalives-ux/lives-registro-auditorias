@@ -1151,7 +1151,8 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
 
       <div id="wEmpExtra" style="display:none;margin-top:10px">
         <div class="row">
-          <div class="f" id="wLinProd"><label for="linProd">Línea de producto (usuario)</label><select id="linProd"></select></div>
+          <div class="f" id="wLinProd"><label for="linProd">Línea de producto (usuario) · opcional</label><select id="linProd"></select></div>
+          <div class="f" id="wLinProdNueva" style="display:none"><label for="linProdNueva">Nueva línea</label><input type="text" id="linProdNueva" maxlength="40" placeholder="Ej. Mens" autocomplete="off"><div class="hint" id="linProdHint"></div></div>
         </div>
         <div class="rot" style="margin-top:6px">Check list <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--stone)">· opcional: marca lo que está correcto</span></div>
         <div class="ckG" id="ckG"></div>
@@ -3566,7 +3567,9 @@ function cuerpoDirecto(envio){
     /* Rx05 (11/12/2026): check list, detalle por caja y línea de producto de Empaque */
     checklist: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).checklist : undefined,
     cajasDetalle: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).cajasDetalle : undefined,
-    lineaProducto: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProducto : undefined
+    lineaProducto: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProducto : undefined,
+    lineaProductoNueva: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProductoNueva : '',
+    usuario: envio.digitador || ''
   };
 }
 
@@ -3715,7 +3718,7 @@ function pintarLog(){
 /* Limpia solo lo del registro; lo fijo (auditora, línea, fecha) se queda. */
 /* ---------------- Empaque: línea de producto, check list y detalle por caja (Rx05, 11/12/2026) ---------------- */
 function escA(v){ return esc(v).replace(/"/g,'&quot;'); }
-var EMP={ck:[],cajas:[],linProd:'',tallasOp:[],op:'',cargado:false,cat:{ck:[],tallas:[],lin:[]}};
+var EMP={ck:[],cajas:[],linProd:'',linNueva:'',tallasOp:[],op:'',cargado:false,cat:{ck:[],tallas:[],lin:[]}};
 function empCatalogos(){
   function v(n){ return sbrLeer(n,'codigo,nombre,orden').catch(function(){ return []; }); }
   Promise.all([v('publico_ref_checklist_empaque'),v('publico_ref_tallas'),v('publico_ref_lineas_producto')]).then(function(r){
@@ -3735,12 +3738,17 @@ function empColores(){
   EMP.cajas.forEach(function(x){ if(x.color && l.indexOf(x.color)<0) l.push(x.color); });
   return l;
 }
+function empNormLin(x){ return U(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'').replace(/S$/,''); }
+function empParecida(nom){ var n=empNormLin(nom); if(!n) return null; return EMP.cat.lin.filter(function(c){ var k=empNormLin(c.nombre); return k===n||(n.length>=4&&(k.indexOf(n)===0||n.indexOf(k)===0)); })[0]||null; }
+function empLinHint(){ var h=$('linProdHint'); if(EMP.linProd!=='__NUEVA'||!T(EMP.linNueva)){ h.innerHTML=''; return; } var c=empParecida(EMP.linNueva);
+  h.innerHTML=c?('¿Es <b>'+escA(c.nombre)+'</b>? <a href="#" id="linUsar">Usar '+escA(c.nombre)+'</a>'):'Se agrega como línea nueva.'; }
 function empFila(x){ var f=[]; if(!T(x.caja)) f.push('n° de caja'); if(!x.color) f.push('color'); if(!x.talla) f.push('talla'); if(!(N(x.cantidad)>0)) f.push('cantidad'); if(!x.ar) f.push('A/R'); return f; }
 function empFalta(){ for(var i=0;i<EMP.cajas.length;i++){ var f=empFila(EMP.cajas[i]); if(f.length) return 'Detalle por caja, fila '+(i+1)+': falta '+f.join(', ')+'.'; } return ''; }
 function empEnvio(){
   return { checklist: EMP.cat.ck.length ? EMP.ck.slice() : undefined,
            cajasDetalle: EMP.cajas.map(function(x){ return {caja:T(x.caja),color:x.color,talla:x.talla,cantidad:N(x.cantidad),ar:x.ar,comentario:T(x.comentario)}; }),
-           lineaProducto: EMP.cat.lin.length ? EMP.linProd : undefined };
+           lineaProducto: EMP.linProd==='__NUEVA' ? '' : EMP.linProd,
+           lineaProductoNueva: EMP.linProd==='__NUEVA' ? T(EMP.linNueva) : '' };
 }
 function empTot(){
   var n=EMP.cajas.map(function(x){ return T(x.caja); }).filter(function(v,i,a){ return v && a.indexOf(v)===i; }).length;
@@ -3752,7 +3760,9 @@ function pintarEmp(conFaltas){
   var lp='<option value="">Elegir…</option>';
   EMP.cat.lin.forEach(function(c){ lp+='<option value="'+escA(U(c.codigo))+'"'+(U(c.codigo)===EMP.linProd?' selected':'')+'>'+escA(c.nombre)+'</option>'; });
   if(EMP.linProd && !EMP.cat.lin.some(function(c){ return U(c.codigo)===EMP.linProd; })) lp+='<option value="'+escA(EMP.linProd)+'" selected>'+escA(EMP.linProd)+'</option>';
-  $('linProd').innerHTML=lp; $('wLinProd').style.display=EMP.cat.lin.length?'':'none';
+  lp+='<option value="__NUEVA"'+(EMP.linProd==='__NUEVA'?' selected':'')+'>＋ Otra línea…</option>';
+  $('linProd').innerHTML=lp;
+  $('wLinProdNueva').style.display=EMP.linProd==='__NUEVA'?'':'none'; if($('linProdNueva').value!==EMP.linNueva) $('linProdNueva').value=EMP.linNueva; empLinHint();
   $('ckG').innerHTML=EMP.cat.ck.map(function(c){ var k=U(c.codigo); return '<label><input type="checkbox" data-ck="'+escA(k)+'"'+(EMP.ck.indexOf(k)>=0?' checked':'')+'> '+escA(c.nombre)+'</label>'; }).join('');
   var cols=empColores(), tls=EMP.tallasOp.slice(); EMP.cat.tallas.forEach(function(t){ if(tls.indexOf(t)<0) tls.push(t); });
   $('cjTb').innerHTML=EMP.cajas.map(function(x,i){
@@ -3770,7 +3780,9 @@ function empAgregar(misma){
   var f=$('cjTb').lastElementChild; if(f){ var el=f.querySelector(misma?'[data-k="talla"]':'[data-k="caja"]'); if(el) el.focus(); }
 }
 function empEventos(){
-  $('linProd').addEventListener('change',function(){ EMP.linProd=this.value; EMP.cargado=true; });
+  $('linProd').addEventListener('change',function(){ EMP.linProd=this.value; EMP.cargado=true; pintarEmp(); if(this.value==='__NUEVA') $('linProdNueva').focus(); });
+  $('linProdNueva').addEventListener('input',function(){ EMP.linNueva=this.value; EMP.cargado=true; empLinHint(); });
+  $('linProdHint').addEventListener('click',function(e){ if(e.target.id!=='linUsar') return; e.preventDefault(); var c=empParecida(EMP.linNueva); if(!c) return; EMP.linProd=U(c.codigo); EMP.linNueva=''; pintarEmp(); });
   $('ckG').addEventListener('change',function(e){ var k=e.target.dataset.ck; if(!k) return; var i=EMP.ck.indexOf(k); if(e.target.checked){ if(i<0) EMP.ck.push(k); } else if(i>=0) EMP.ck.splice(i,1); EMP.cargado=true; });
   function cambio(e){ var k=e.target.dataset.k, tr=e.target.closest('tr'); if(!k||!tr) return; var x=EMP.cajas[+tr.dataset.i]; if(!x) return; x[k]=e.target.value; EMP.cargado=true; empTot(); if(tr.classList.contains('mal')&&!empFila(x).length) tr.classList.remove('mal'); }
   $('cjTb').addEventListener('input',cambio); $('cjTb').addEventListener('change',cambio);
@@ -3799,7 +3811,8 @@ function limpiarRegistro(exito){
   $('reproceso').checked=false;
   $('licencia').checked=false; $('resultado').value=''; pintarResBtns();
   defs=[]; ders=[]; pintarDers(); lineas=[]; pintarLineas();
-  EMP.ck=[]; EMP.cajas=[]; EMP.linProd=''; EMP.cargado=false; pintarEmp();
+  if(EMP.linProd==='__NUEVA'&&T(EMP.linNueva)) setTimeout(empCatalogos,4000);
+  EMP.ck=[]; EMP.cajas=[]; EMP.linProd=''; EMP.linNueva=''; EMP.cargado=false; pintarEmp();
   OPS_CLI=[]; if(typeof pintarOpsCli==='function') pintarOpsCli();
   reprocesaDe=''; motivoRep=''; PEND_ACT=[];
   if($('audTaller')) $('audTaller').value='';
@@ -3993,6 +4006,7 @@ function cuerpoCorreccionFormulario(){
     checklist: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().checklist : undefined,
     cajasDetalle: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().cajasDetalle : undefined,
     lineaProducto: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().lineaProducto : undefined,
+    lineaProductoNueva: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().lineaProductoNueva : '',
     colores: (t==='CLIENTE' && lineas.length) ? lineas.map(function(l){ return {color:l.color, po:l.po, eCliente:l.eCliente}; })
                                                : [{color:U($('color').value), po:U($('po').value), eCliente:U($('eCliente').value)}],
     destinos: destinosR,

@@ -8,6 +8,7 @@ Uso (lo corre Claude en la PC; el Excel nunca va a GitHub):
   python -I cargar_base.py ops "<ruta del Excel>"                -> solo revisa y muestra el resumen
   python -I cargar_base.py ops "<ruta del Excel>" --comparar     -> ademas dice que cambiaria en la base
   python -I cargar_base.py ops "<ruta del Excel>" --enviar       -> lo deja en espera; Claude lo aplica en la base
+     (desde el 11/12/2026 tambien lee la pestana «Tallas» y la deja en espera aparte; la tabla ops no cambia: BD05)
   python -I cargar_base.py partidas "<ruta del Excel>" [--comparar] [--enviar]
 
 Reglas (las de las pantallas):
@@ -171,6 +172,8 @@ def leer_ops(ruta):
         # del sistema de la empresa (formato LIVES, aceptado desde el 13/11/2026: su columna Color es el combo).
         cab, m = -1, None
         for i in range(min(10, len(filas))):
+            if any(norm(c) == 'TALLA' for c in filas[i]):
+                break                               # hoja de tallas: no es la de OPs (ver leer_tallas)
             mm, faltan = mapear(filas[i], COLS_OPS)
             if not faltan:
                 cab, m = i, mm
@@ -195,6 +198,49 @@ def leer_ops(ruta):
         return out, ws.title, ocultas
     raise SystemExit('Ninguna hoja tiene las columnas necesarias. A la mas parecida le faltan: %s. No se cargo nada.'
                      % ', '.join(mejor or ['todas']))
+
+
+def leer_tallas(ruta):
+    """Pestana de tallas del reporte «Consulta de la Base de OPs» (desde el 11/12/2026): una fila por talla de cada
+    OP, PO, color y destino, con la cantidad pedida. Si el archivo no la trae, devuelve None y las tallas de la base
+    no se tocan. Ojo: cuando varias OPs comparten PO, color y destino, el sistema repite en cada OP las tallas de
+    todo el PO; por eso la suma puede pasar el pedido de la OP (manda el pedido de la OP)."""
+    wb = abrir(ruta)
+    cols = dict(COLS_OPS, talla=['TALLA', 'CODTALLA', 'DESTALLA'])
+    for ws in wb.worksheets:
+        filas = list(ws.iter_rows(values_only=True))
+        for i in range(min(10, len(filas))):
+            m, faltan = mapear(filas[i], cols)
+            if 'talla' in m and not any(k in faltan for k in ('op', 'color', 'po', 'destino', 'pedido')):
+                out = []
+                for r in filas[i + 1:]:
+                    g = lambda k: r[m[k]] if m[k] < len(r) else None
+                    if not U(g('op')) or not U(g('talla')) or es_pie(r):
+                        continue
+                    out.append([U(g('op')), U(g('color')), U(g('po')), U(g('destino')), U(g('talla')), num_ops(g('pedido'))])
+                return out, ws.title
+    return None, None
+
+
+def resumen_tallas(T_, F):
+    if T_ is None:
+        print('Tallas: el archivo no trae la pestana de tallas. Las tallas de la base no se tocan.')
+        return
+    ped = Counter()
+    for f in F:
+        ped[(f['op'], f['color'], f['po'], f['destino'])] += f['pedido'] or 0
+    st = Counter()
+    for t in T_:
+        st[tuple(t[:4])] += t[5] or 0
+    igual = sum(1 for k, v in st.items() if abs(v - ped.get(k, -1)) < 1e-6)
+    mayor = sum(1 for k, v in st.items() if k in ped and v > ped[k] + 1e-6)
+    menor = sum(1 for k, v in st.items() if k in ped and v < ped[k] - 1e-6)
+    print('Tallas: %d filas | OPs con tallas: %d | tallas distintas: %d' % (len(T_), len({t[0] for t in T_}), len({t[4] for t in T_})))
+    print('  OP-PO-color-destino: suma de tallas = pedido %d | mayor (tallas del PO compartido) %d | menor %d | sin OP en el archivo %d'
+          % (igual, mayor, menor, sum(1 for k in st if k not in ped)))
+    sin = len({k for k in ped} - set(st))
+    if sin:
+        print('AVISO: %d combinaciones OP-PO-color-destino no traen tallas.' % sin)
 
 
 def filas_ops(F):
@@ -364,6 +410,8 @@ def main():
         F, hoja, ocultas = leer_ops(ruta)
         resumen_ops(F, hoja, ocultas)
         filas, funcion = filas_ops(F), 'sync_ops_reemplazar'
+        TL, hoja_t = leer_tallas(ruta)
+        resumen_tallas(TL, F)
     else:
         F, hoja, salto, filtradas = leer_partidas(ruta)
         resumen_partidas(F, hoja, salto, filtradas)
@@ -378,6 +426,11 @@ def main():
     if '--enviar' in sys.argv and que == 'ops':
         r = dejar_en_espera(que, ruta.replace('\\', '/').split('/')[-1], filas)
         print('En espera:', json.dumps(r, ensure_ascii=False))
+        if TL:
+            rt = dejar_en_espera('ops_tallas', ruta.replace('\\', '/').split('/')[-1], TL)
+            print('Tallas en espera:', json.dumps(rt, ensure_ascii=False))
+        else:
+            print('Sin tallas en el archivo: las tallas de la base no se tocan (se aplica con p_tallas = null).')
         print('FALTA APLICAR: las %d filas quedaron en espera. Claude las aplica con sync_ops_reemplazar y revisa la respuesta.' % len(filas))
         return
     if '--enviar' in sys.argv:

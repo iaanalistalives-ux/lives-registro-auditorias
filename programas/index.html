@@ -847,7 +847,7 @@ td.ab-sin{color:var(--taupe);font-weight:700}
       <span class="n">Calidad</span>
       <span class="s">Programas de costura y acabados para programar las auditorías</span><span class="lsmPie" aria-hidden="true"><span class="lsmAcc">Abrir<svg viewBox="0 0 14 14"><path d="M1 7h11M8 3l4 4-4 4"/></svg></span><span class="lsmCir"><svg viewBox="0 0 14 14"><path d="M5 2.5 9.5 7 5 11.5"/></svg></span></span></button>
     <button class="tcard" type="button" id="mCor"><svg class="lsmIco" viewBox="0 0 42 42" aria-hidden="true"><path d="M8 9h26v26H8zM8 17h26M16 5v8M26 5v8M14 24h5M23 24h5M14 30h5"/></svg>
-      <span class="n">Destino</span>
+      <span class="n">Corte</span>
       <span class="s">Programa de costura de PCP: abastecimiento a cada taller y alertas de cambios</span><span class="lsmPie" aria-hidden="true"><span class="lsmAcc">Abrir<svg viewBox="0 0 14 14"><path d="M1 7h11M8 3l4 4-4 4"/></svg></span><span class="lsmCir"><svg viewBox="0 0 14 14"><path d="M5 2.5 9.5 7 5 11.5"/></svg></span></span></button>
   </div></div>
 
@@ -1770,9 +1770,16 @@ document.getElementById('btnExcel').addEventListener('click', descargar);
 document.getElementById('btnRefresh').addEventListener('click', function(){ arrancar(true); });
 /* Botón «+ Subir archivos»: sale solo si la base da el permiso (prog_puede_subir). Al cerrar la ventana se vuelve a leer. */
 window.lsSubirFin = function(){ DATA = {}; arrancar(true); };
-fetch(SB_URL + '/rest/v1/rpc/prog_puede_subir', {method:'POST', headers:{apikey:SB_KEY, 'Content-Type':'application/json'}, body:'{}'})
+/* 14/12/2026: el botón depende del área: en Corte solo quien publica el programa de PCP; en Calidad quien publica Costura o Acabados */
+var MIS_TIPOS = null;
+function ajustarSubir(){
+  if(!MIS_TIPOS) return;
+  var si = (AREA === 'corte') ? MIS_TIPOS.DESTINO === true : (MIS_TIPOS.COSTURA === true || MIS_TIPOS.ACABADO === true);
+  document.documentElement.classList.toggle('lsSubSi', si);
+}
+fetch(SB_URL + '/rest/v1/rpc/prog_mis_tipos', {method:'POST', headers:{apikey:SB_KEY, 'Content-Type':'application/json'}, body:'{}'})
   .then(function(r){ if(!r.ok) throw 0; return r.json(); })
-  .then(function(si){ document.documentElement.classList.toggle('lsSubSi', si === true); })['catch'](function(){});
+  .then(function(t){ MIS_TIPOS = t || {}; ajustarSubir(); })['catch'](function(){});
 
 var anchoPrev = esMovil();
 window.addEventListener('resize', function(){
@@ -1786,6 +1793,7 @@ window.addEventListener('resize', function(){
    si a la persona solo le queda una, entra directo sin ver el menú. ?area=calidad|corte entra directo. */
 var AREA = '', TIPO_CAL = 'COSTURA', TIPO_COR = 'ABAST';
 function ajustarControles(){
+  ajustarSubir();
   var corte = (TIPO === 'ABAST' || TIPO === 'ALERT'), al = (TIPO === 'ALERT');
   document.getElementById('segTipo').style.display = corte ? 'none' : '';
   document.getElementById('segCorte').style.display = corte ? '' : 'none';
@@ -1921,6 +1929,7 @@ html[data-tema="oscuro"] #lsSubV .lsSubP{color:#F0B429}
     abrir:function(){
       var u=new URL('subir.html',location.href),q='';try{q=new URLSearchParams(location.search).get('usuario')||'';}catch(e){}
       if(q)u.searchParams.set('usuario',q);
+      u.searchParams.set('solo',(window.AREA==='corte')?'corte':'calidad');   /* cada tarjeta sube solo su programa */
       foco=document.activeElement;p.classList.remove('on');f.src=u.toString();v.classList.add('on');document.body.style.overflow='hidden';
     }};
   /* mientras la ventana está abierta no sale el aviso de versión nueva de esta pantalla */

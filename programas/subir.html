@@ -766,7 +766,7 @@ font-size:12.5px;margin-bottom:14px;}
     <div class="card" id="cardDESTINO">
       <div class="tira cos"></div>
       <div class="cbody">
-        <p class="ct">Programa de costura · Destino</p>
+        <p class="ct">Programa de Costura</p>
         <p class="ph">Archivo <b>PROGRAMA DE COSTURA … .xlsm</b> — se lee solo la pestaña <b>DESTINO</b>.</p>
         <div class="drop" id="dropDESTINO">
           <div class="big">Arrastra el archivo aquí</div>
@@ -898,7 +898,20 @@ var CLIENTES = {THY:'THEORY', EFI:'EILEEN FISHER', PAK:'PAKA', VIN:'VINCE',
 
 /* 14/12/2026: el programa de costura de PCP (Destino) se lee igual que el de Calidad, pero se guarda aparte */
 DEF.DESTINO = JSON.parse(JSON.stringify(DEF.COSTURA));
-var NOMBRE_T = {COSTURA:'costura', DESTINO:'costura · Destino', ACABADO:'acabados'};
+var NOMBRE_T = {COSTURA:'costura', DESTINO:'costura', ACABADO:'acabados'};
+/* 14/12/2026: ?solo=corte (abierto desde la tarjeta Corte) muestra solo el programa de costura de PCP;
+   ?solo=calidad (desde Calidad) solo Costura y Acabados de las auditoras. Sin ?solo= se ven los que la persona publica. */
+var SOLO = (function(){ try{ return (new URLSearchParams(location.search).get('solo') || '').toLowerCase(); }catch(e){ return ''; } })();
+function tipoVisible(t){
+  if(SOLO === 'corte') return t === 'DESTINO';
+  if(SOLO === 'calidad') return t !== 'DESTINO';
+  return true;
+}
+function rotuloEstado(t){
+  if(t === 'ACABADO') return 'Acabados';
+  if(t === 'DESTINO') return SOLO === 'corte' ? 'Costura' : 'Costura · Corte';
+  return SOLO === 'calidad' ? 'Costura' : 'Costura · Calidad';
+}
 function esCos(t){ return t === 'COSTURA' || t === 'DESTINO'; }
 var MAY = {TALLER:1, PROVEEDOR:1, GRUPO:1, COLOR:1, DESTINO:1, OP:1, PO:1, ESTILO:1};
 
@@ -1114,7 +1127,7 @@ var ESTADO = {COSTURA:null, ACABADO:null, DESTINO:null};
 function pintarEstado(){
   var cont = document.getElementById('estado');
   var html = '';
-  [['COSTURA','Costura'],['DESTINO','Costura · Destino'],['ACABADO','Acabados']].forEach(function(par){
+  ['COSTURA','DESTINO','ACABADO'].filter(tipoVisible).map(function(t){ return [t, rotuloEstado(t)]; }).forEach(function(par){
     var e = ESTADO[par[0]];
     if(!e){
       html += '<div class="ebox"><div class="et">' + par[1] + '</div>' +
@@ -1133,8 +1146,8 @@ function pintarEstado(){
   cont.innerHTML = html;
 
   var partes = [];
-  ['COSTURA','DESTINO','ACABADO'].forEach(function(t){
-    if(ESTADO[t]) partes.push({COSTURA:'Costura', DESTINO:'Destino', ACABADO:'Acabados'}[t] + ': ' + isoADMY(ESTADO[t].fechaPrograma));
+  ['COSTURA','DESTINO','ACABADO'].filter(tipoVisible).forEach(function(t){
+    if(ESTADO[t]) partes.push(rotuloEstado(t) + ': ' + isoADMY(ESTADO[t].fechaPrograma));
   });
   document.getElementById('hstate').textContent = partes.length ? partes.join(' · ') : 'Sin programas publicados';
 }
@@ -1324,7 +1337,7 @@ function pintarResumen(tipo){
   if(grave){
     h += '<label class="conf" style="display:flex" id="confbox' + tipo + '">' +
          '<input type="checkbox" id="chk' + tipo + '">' +
-         '<span>Revisé los avisos de arriba y confirmo que este es el archivo que ' + (tipo === 'DESTINO' ? 'debe verse en Destino' : 'deben ver las auditoras') + '.</span>' +
+         '<span>Revisé los avisos de arriba y confirmo que este es el archivo que ' + (tipo === 'DESTINO' ? 'debe verse en Corte' : 'deben ver las auditoras') + '.</span>' +
          '</label>';
   }
 
@@ -1405,7 +1418,7 @@ function publicar(tipo){
   }).then(function(r){
     msg.innerHTML = '<b style="color:#0F7A5A">Publicado' + (r.duplicado ? ' (ya estaba publicado)' : '') +
                     '.</b> ' + r.filas + ' filas · el programa anterior (' + r.filasAntes +
-                    ' filas) quedó guardado. ' + (tipo === 'DESTINO' ? 'Ya se ve en Destino (Abastecimiento y Alertas).' : 'Las auditoras ya lo ven.');
+                    ' filas) quedó guardado. ' + (tipo === 'DESTINO' ? 'Ya se ve en Corte (Abastecimiento y Alertas).' : 'Las auditoras ya lo ven.');
   })['catch'](function(err){
     btn.disabled = false;
     msg.innerHTML = '<span style="color:#DC2626;font-weight:700">No se pudo publicar: ' +
@@ -1425,11 +1438,11 @@ function quienSoy(){
     /* 14/12/2026: cada persona publica solo su programa (Luz: Costura y Acabados; Luisa: Costura · Destino).
        Si puede alguno, los recuadros que no le tocan se esconden. */
     PUEDE_TIPO = t || {};
-    var alguno = ['COSTURA','DESTINO','ACABADO'].some(function(x){ return PUEDE_TIPO[x] === true; });
+    var alguno = ['COSTURA','DESTINO','ACABADO'].filter(tipoVisible).some(function(x){ return PUEDE_TIPO[x] === true; });
     PUEDE_PUBLICAR = alguno;
     if(alguno){
       ['COSTURA','DESTINO','ACABADO'].forEach(function(x){
-        var c = document.getElementById('card' + x); if(c) c.style.display = PUEDE_TIPO[x] === true ? '' : 'none';
+        var c = document.getElementById('card' + x); if(c) c.style.display = (PUEDE_TIPO[x] === true && tipoVisible(x)) ? '' : 'none';
       });
       return;
     }
@@ -1443,6 +1456,9 @@ function quienSoy(){
     });
   })['catch'](function(){ /* si no se pudo preguntar, el servidor igual lo rechaza */ });
 }
+['COSTURA','DESTINO','ACABADO'].forEach(function(x){
+  var c = document.getElementById('card' + x); if(c && !tipoVisible(x)) c.style.display = 'none';
+});
 quienSoy();
 
 conectar('COSTURA');

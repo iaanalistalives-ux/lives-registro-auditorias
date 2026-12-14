@@ -4292,8 +4292,7 @@ function celdaAR(f,i){
     (ar==='RA'?'<span class="hjVr" title="Veces que se rechazó antes de aprobarse"><button type="button" data-vr="-1" data-arf="'+i+'">−</button>'+esc(cadenaAR(f))+'<button type="button" data-vr="1" data-arf="'+i+'">+</button></span>':'')+
     '</div>';
 }
-/* Aviso de rechazos por reprocesar de esa OP y color (en esa línea), como antes en el registro */
-var PEND_RX={};
+/* 14/12/2026 (Christian): sin aviso «por reprocesar» en la hoja de PC; Athina digita el resultado final del papel (A, R, R/A, R/R/A). */
 if($('hjBody')) $('hjBody').addEventListener('click',function(ev){
   var b=ev.target.closest('[data-arf]'); if(!b||b.disabled) return; ev.stopPropagation();
   var i=+b.dataset.arf, f=hoja[i]; if(!f) return;
@@ -4301,22 +4300,6 @@ if($('hjBody')) $('hjBody').addEventListener('click',function(ev){
   else f.vr=Math.max(1,Math.min(20,(parseInt(f.vr)||1)+(+b.dataset.vr)));
   guardarHoja(); refrescarTotales(); activarFila(i);
 },true);
-function avisoPend(f){
-  var t=$('tipo').value, op=U(f.op||''), c=U(f.color||'');
-  if(!op||!c||(t!=='LINEAS'&&t!=='SERVINSP')) return '';
-  var k=t+'|'+op, l=PEND_RX[k];
-  if(l===undefined){ PEND_RX[k]=null;
-    sbrRpc('registro_por_reprocesar',{tipo:t,op:op}).then(function(r){
-      var out=[]; ((r&&r.bloques)||[]).forEach(function(b){ (b.filas||[]).forEach(function(x){ out.push({fecha:b.fecha,linea:U(b.linea||''),color:U(x.color||''),lote:x.lote}); }); });
-      PEND_RX[k]=out; pintarHoja();
-    },function(){ PEND_RX[k]=[]; });
-    return ''; }
-  if(!l) return '';
-  var lin=t==='LINEAS'?U($('linea').value||''):'';
-  var m=l.filter(function(x){ return x.color===c && (!lin||!x.linea||x.linea===lin); });
-  if(!m.length) return '';
-  return '<span class="hjPend" title="Rechazos de esta OP y color por reprocesar: '+esc(m.map(function(x){ return x.fecha+' lote '+x.lote; }).join(' · '))+'">⚠ '+m.length+' por reprocesar</span>';
-}
 function pintarHoja(){
   if(!hoja.length) hoja.push(filaNueva());
   $('hjBody').innerHTML = hoja.map(function(f,i){
@@ -4332,7 +4315,7 @@ function pintarHoja(){
     }).join('');
     return '<tr data-f="'+i+'" class="'+(i===filaAct?'act':'')+'">'+
       '<td class="nu">'+(i+1)+'</td>'+
-      '<td><input data-c="op" data-f="'+i+'" value="'+esc(f.op||'')+'" placeholder="OP" autocomplete="off">'+avisoPend(f)+'</td>'+
+      '<td><input data-c="op" data-f="'+i+'" value="'+esc(f.op||'')+'" placeholder="OP" autocomplete="off"></td>'+
       '<td><input data-c="grupo"  data-f="'+i+'" value="'+esc(f.grupo)+'" class="ro" readonly tabindex="-1"></td>'+
       '<td>'+celdaColor(f,i)+'</td>'+
       '<td><input data-c="estilo" data-f="'+i+'" value="'+esc(f.estilo)+'" class="ro" readonly tabindex="-1"></td>'+

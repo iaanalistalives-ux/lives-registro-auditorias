@@ -748,6 +748,39 @@ padding:8px 14px;cursor:pointer;border:1px solid var(--warm);background:#fff;col
   select{max-width:100%;flex:1;}
   .tblwrap{max-height:none;}
 }
+/* ===== 14/12/2026 · barra de filtros ordenada en tres filas (pedido de Christian) ===== */
+.bar .brk{display:none}
+.bar select,.bar input[type=date],.bar input[type=search],.bar .btn,.bar #btnMenu,.bar button.lsTemaBtn{height:36px;box-sizing:border-box}
+.bar select,.bar input[type=date],.bar input[type=search]{padding-top:0;padding-bottom:0}
+.bar .btn,.bar #btnMenu{padding-top:0;padding-bottom:0;display:inline-flex;align-items:center;justify-content:center}
+.bar .btn.fbtn{display:none}
+@media(max-width:820px){.bar .btn.fbtn{display:inline-flex}}
+.bar .seg{height:36px;box-sizing:border-box;align-items:stretch}
+.bar .seg button{padding-top:0;padding-bottom:0}
+.bar .quick button{height:36px;box-sizing:border-box;padding-top:0;padding-bottom:0}
+@media(min-width:821px){
+  .bar{gap:10px 10px;padding:12px 16px}
+  .bar .fpanel{display:contents}
+  .bar .brk{display:block;flex-basis:100%;height:0;margin:0}
+  .bar .brk.b1{order:10}.bar .brk.b2{order:20}
+  #btnMenu{order:1} #segCorte,#segTipo{order:2} .bar .segvista{order:3}
+  #bSubir{order:4;margin-left:auto} #btnExcel{order:5;margin-left:0} .bar button.lsTemaBtn{order:6}
+  html:not(.lsSubSi) #btnExcel{margin-left:auto}
+  #q{order:11} #fGrupo{order:12} #fTaller{order:13} #fCliente{order:14} #fTipoAl{order:15} #fEstado{order:15} #segDef{order:16}
+  #labFecha{order:21} #fCampoFecha{order:22} #fDesde{order:23} #fHasta{order:24} .bar .quick{order:25} #btnLimpiar{order:26;margin-left:auto}
+  #btnRefresh{order:27}
+  #q,#fGrupo{min-width:0;width:200px}
+  #fTaller,#fCliente,#fTipoAl{width:200px;max-width:200px}
+  #fCampoFecha{width:220px;max-width:220px}
+  #fDesde,#fHasta{width:150px}
+  #labFecha{margin-right:-4px}
+}
+@media(max-width:820px){
+  #btnMenu{flex:none}
+  #segCorte,#segTipo{flex:1 1 0;width:auto}
+  .bar .fpanel select,.bar .fpanel input[type=date]{flex:none;height:40px}
+  .bar .fpanel .btn{height:38px}
+}
 /* ===== 14/12/2026 · menú Calidad / Corte y vista Abastecimiento (pedido de Christian para Luisa, PCP) ===== */
 body.enMenu .bar,body.enMenu #chips,body.enMenu #cardTabla,body.enMenu #cards,body.enMenu details.help{display:none!important}
 #pMenu[hidden]{display:none!important}
@@ -824,6 +857,37 @@ background:var(--card);border-radius:10px;box-shadow:var(--sh);border-left:5px s
 td.rep{color:#A9B8B3}
 tr.nd td{border-top:2px solid var(--warm)}
 td.ab-ok{color:var(--slate);font-weight:700}
+/* 14/12/2026 · Abastecimiento en tabla como tabla dinámica (pedido de Christian) */
+table.pv td{border-bottom:none}
+table.pv tr.pv-dia td{background:var(--warm-light);padding:9px 12px;cursor:pointer;user-select:none}
+table.pv tr.pv-sp td{height:10px;padding:0;border:none!important;background:transparent!important}
+table.pv tr.pv-dia td .d{font-size:14px;font-weight:700;color:#1f2d2a;margin-right:10px}
+table.pv tr.pv-dia td .fl{display:inline-block;width:18px;color:var(--sage);font-size:15px;line-height:1}
+table.pv tr.pv-dia td .tag{font-size:10.5px;font-weight:700;border-radius:20px;padding:2px 9px;background:var(--sage);color:#fff;margin-right:10px}
+table.pv tr.pv-dia td .m{font-size:12px;color:var(--stone)}
+table.pv tr.pv-dia td .tu{float:right;font-size:13px;font-weight:700;color:var(--sage)}
+table.pv tr.pv-dia.hoy td{background:#FEF6E7;box-shadow:inset 4px 0 0 var(--tan)}
+table.pv tr.pv-dia.hoy td .tag{background:var(--tan)}
+table.pv tr.pv-dia.ok td .d{color:var(--slate)}
+table.pv tr.pv-dia.sin td .d{color:var(--taupe)}
+table.pv tr.pv-dia.pasado td .d{color:var(--stone)}
+table.pv tr.pv-dia:hover td{filter:brightness(.98)}
+table.pv tr.pv-f td{padding:7px 8px}
+table.pv tr.pv-f.ng td{border-top:1px solid var(--warm)}
+table.pv tr.pv-f.ng:first-of-type td{border-top:none}
+table.pv tr.pv-dia + tr.pv-f td{border-top:none}
+table.pv td.pv-g{font-weight:700;color:var(--sage-dark)}
+table.pv td.pv-e,table.pv td.pv-o{font-weight:700;color:#333}
+table.pv td.num{font-weight:700}
+table.pv tr.pv-st td{padding:4px 8px 8px;font-size:11.5px;color:var(--stone);font-style:italic}
+table.pv tr.pv-st td.num{font-style:normal;color:var(--sage);border-top:1px dashed var(--warm)}
+table.pv tr.pv-f:hover td{background:var(--warm-light)}
+html[data-tema="oscuro"] table.pv tr.pv-dia td{background:#16332D!important}
+html[data-tema="oscuro"] table.pv tr.pv-dia td .d{color:#E3ECE9}
+html[data-tema="oscuro"] table.pv tr.pv-dia.hoy td{background:#3A2E14!important}
+html[data-tema="oscuro"] table.pv td.pv-e,html[data-tema="oscuro"] table.pv td.pv-o{color:#E3ECE9}
+html[data-tema="oscuro"] table.pv td.pv-g{color:#3CC495}
+html[data-tema="oscuro"] table.pv tr.pv-f:hover td{background:#16332D}
 /* pestaña Alertas (Pg01): pastillas como el historial de Alertas LIVES */
 .pa{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:3px 10px;white-space:nowrap}
 .pa.v{background:#DDF3EA;color:#0B6B4F}
@@ -881,6 +945,7 @@ td.ab-sin{color:var(--taupe);font-weight:700}
     <input type="search" id="q" placeholder="Buscar estilo...">
     <input type="search" id="fGrupo" placeholder="Buscar grupo..." list="lGrupos" style="display:none" autocomplete="off">
     <datalist id="lGrupos"></datalist>
+    <span class="brk b1"></span><span class="brk b2"></span>
     <div class="quick">
       <button data-q="">Todo</button>
       <button data-q="hoy">Hoy</button>
@@ -1537,6 +1602,7 @@ function pintarTabla(filas){
     cont.innerHTML = '<div class="vacio">No hay filas con esos filtros. Prueba quitando alguno o usa Limpiar.</div>';
     return;
   }
+  if(TIPO === 'ABAST' && (!ORDEN.col || ORDEN.col === 'ABAST_INI')){ pintarPivotAbast(filas, cont); return; }
   var colOrden = ORDEN.col || def.ordenDef;
   var h = '<table><thead><tr>';
   def.cols.forEach(function(c){
@@ -1571,6 +1637,89 @@ function pintarTabla(filas){
   });
   cont.innerHTML = h + '</tbody></table>';
 
+  Array.prototype.forEach.call(cont.querySelectorAll('th'), function(th){
+    th.addEventListener('click', function(){
+      var c = th.getAttribute('data-col');
+      if((ORDEN.col || def.ordenDef) === c) ORDEN.asc = !ORDEN.asc;
+      else { ORDEN.col = c; ORDEN.asc = true; }
+      render();
+    });
+  });
+}
+
+/* 14/12/2026 · Abastecimiento como tabla dinámica (pedido de Christian): una franja por día de inicio
+   (se pliega con un clic) con líneas y unidades; dentro, grupo, estilo y OP una sola vez y subtotal por grupo */
+var PV_PLEGADO = {};
+function pintarPivotAbast(filas, cont){
+  var def = DEF.ABAST, cols = def.cols.filter(function(c){ return c[0] !== 'ABAST_INI'; }), nc = cols.length;
+  var hoy = hoyISO(), man = sumarDias(hoy, 1);
+  var dias = [], porDia = {};
+  filas.forEach(function(f){
+    var k = f.ABAST_INI;
+    if(!porDia[k]){ porDia[k] = {f:[], u:0, est:f.ABAST_EST}; dias.push(k); }
+    porDia[k].f.push(f); var r = Number(f.REQ); if(isFinite(r)) porDia[k].u += r;
+  });
+  var fl = ORDEN.col === 'ABAST_INI' && !ORDEN.asc ? ' <span class="ar">▼</span>' : ' <span class="ar">▲</span>';
+  var h = '<table class="pv"><thead><tr>';
+  cols.forEach(function(c, i){
+    h += '<th data-col="' + (i === 0 ? 'ABAST_INI' : c[0]) + '"' + (c[2] === 'n' ? ' style="text-align:right"' : '') + '>' +
+         (i === 0 ? 'Inicio › ' : '') + c[1] + (i === 0 ? fl : '') + '</th>';
+  });
+  h += '</tr></thead><tbody>';
+  dias.forEach(function(k, nd){
+    if(nd) h += '<tr class="pv-sp"><td colspan="' + nc + '"></td></tr>';
+    var D = porDia[k], cls = 'pv-dia', tag = '', tit;
+    if(D.est === 'OK'){ cls += ' ok'; tit = 'Abastecido'; }
+    else if(D.est === 'SIN'){ cls += ' sin'; tit = 'Sin fecha aún'; }
+    else {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(k), ds = new Date(Date.UTC(+m[1], +m[2]-1, +m[3])).getUTCDay();
+      tit = DSEM[ds] + ' ' + isoADMY(k);
+      if(k === hoy){ cls += ' hoy'; tag = 'Hoy'; }
+      else if(k === man) tag = 'Mañana';
+      else if(k < hoy) cls += ' pasado';
+    }
+    var pleg = !!PV_PLEGADO[k];
+    h += '<tr class="' + cls + '" data-dia="' + esc(k) + '"><td colspan="' + nc + '"><span class="fl">' + (pleg ? '▸' : '▾') + '</span>' +
+         '<span class="d">' + esc(tit) + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : '') +
+         '<span class="m">' + nfmt(D.f.length) + (D.f.length === 1 ? ' línea' : ' líneas') + '</span>' +
+         '<span class="tu">' + nfmt(D.u) + ' und.</span></td></tr>';
+    if(pleg) return;
+    var i = 0;
+    while(i < D.f.length){
+      var g = D.f[i].GRUPO, j = i, ug = 0;
+      while(j < D.f.length && D.f[j].GRUPO === g){ var r = Number(D.f[j].REQ); if(isFinite(r)) ug += r; j++; }
+      for(var x = i; x < j; x++){
+        var f = D.f[x], p = x > i ? D.f[x-1] : null;
+        var mismoE = p && p.ESTILO === f.ESTILO, mismoO = mismoE && p.OP === f.OP;
+        h += '<tr class="pv-f' + (x === i ? ' ng' : '') + '">';
+        cols.forEach(function(c){
+          var val = f[c[0]], cl = [];
+          if(c[0] === 'GRUPO'){ cl.push('pv-g'); if(x > i) val = ''; }
+          else if(c[0] === 'ESTILO'){ cl.push('pv-e'); if(mismoE) val = ''; }
+          else if(c[0] === 'OP'){ cl.push('pv-o'); if(mismoO) val = ''; }
+          else if(val === '' || val == null) val = '—';
+          if(val !== '' && c[2] === 'n') val = nfmt(val);
+          if(c[2] === 'n') cl.push('num');
+          h += '<td' + (cl.length ? ' class="' + cl.join(' ') + '"' : '') + '>' + esc(val == null ? '' : val) + '</td>';
+        });
+        h += '</tr>';
+      }
+      if(j - i > 1){
+        h += '<tr class="pv-st">';
+        cols.forEach(function(c, n){
+          if(c[0] === 'REQ') h += '<td class="num">' + nfmt(ug) + '</td>';
+          else if(n === 0) h += '<td>Total ' + esc(g || '—') + '</td>';
+          else h += '<td></td>';
+        });
+        h += '</tr>';
+      }
+      i = j;
+    }
+  });
+  cont.innerHTML = h + '</tbody></table>';
+  Array.prototype.forEach.call(cont.querySelectorAll('tr.pv-dia'), function(tr){
+    tr.addEventListener('click', function(){ var k = tr.getAttribute('data-dia'); PV_PLEGADO[k] = !PV_PLEGADO[k]; render(); });
+  });
   Array.prototype.forEach.call(cont.querySelectorAll('th'), function(th){
     th.addEventListener('click', function(){
       var c = th.getAttribute('data-col');

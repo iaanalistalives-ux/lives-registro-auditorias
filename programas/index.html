@@ -772,6 +772,11 @@ body.enMenu .bar,body.enMenu #chips,body.enMenu #cardTabla,body.enMenu #cards,bo
 #btnMenu{margin:0;padding:7px 12px;border-radius:8px;font:700 13px Calibri,Arial,sans-serif;background:#fff;color:#0F7A5A;border:1px solid #C9D8D3;cursor:pointer;white-space:nowrap}
 #btnMenu:hover{background:#EEF5F2}
 #btnMenu[hidden]{display:none!important}
+/* 14/12/2026 (pedido de Luisa): la pestaña Alertas palpita si hay alertas que la persona todavía no vio */
+#tabALERT.palpita{position:relative;animation:lsPalpita 1.4s ease-in-out infinite}
+#tabALERT.palpita::after{content:'';position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:#E07B00}
+@keyframes lsPalpita{0%,100%{box-shadow:0 0 0 0 rgba(224,123,0,.55)}50%{box-shadow:0 0 0 6px rgba(224,123,0,0)}}
+@media (prefers-reduced-motion:reduce){#tabALERT.palpita{animation:none}}
 #lsNuevo{display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(14,59,54,.45);align-items:center;justify-content:center;padding:16px}
 #lsNuevo.on{display:flex}
 #lsNuevo .lsNuCaja{background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:26px 28px;max-width:360px;width:100%;text-align:center;font-family:Calibri,Arial,sans-serif;border-top:5px solid #0F7A5A}
@@ -1807,9 +1812,25 @@ function mostrarNuevo(){
       DATA.DESTINO = null; DATA.ABAST = null; DATA.ALERT = null;
       arrancar(true);
       if(TIPO === 'ALERT') cargar('ABAST', true)['catch'](function(){});   /* deja al día también el programa */
+      revisarAlertasNuevas();
     });
   }
   m.classList.add('on');
+}
+/* Alertas no vistas: se guarda en el equipo la última alerta que la persona vio */
+var ULT_ALERTA = 0;
+function vistoAlertas(){ try{ return Number(localStorage.getItem('prog_alertas_visto') || 0); }catch(e){ return 0; } }
+function marcarAlertasVistas(){
+  if(ULT_ALERTA) try{ localStorage.setItem('prog_alertas_visto', String(ULT_ALERTA)); }catch(e){}
+  document.getElementById('tabALERT').classList.remove('palpita');
+}
+function revisarAlertasNuevas(){
+  if(AREA !== 'corte') return;
+  sbGet('publico_programas_cambios?select=id&order=id.desc&limit=1').then(function(r){
+    ULT_ALERTA = (r && r[0]) ? Number(r[0].id) : 0;
+    if(TIPO === 'ALERT'){ marcarAlertasVistas(); return; }
+    document.getElementById('tabALERT').classList.toggle('palpita', ULT_ALERTA > vistoAlertas());
+  })['catch'](function(){});
 }
 function revisarNuevo(){
   if(AREA !== 'corte' || document.hidden || NUEVO_PEND) return;
@@ -1821,6 +1842,7 @@ function revisarNuevo(){
   })['catch'](function(){});
 }
 setInterval(revisarNuevo, 120000);
+setInterval(function(){ if(!document.hidden) revisarAlertasNuevas(); }, 120000);
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) revisarNuevo(); });
 
 function cambiarVista(v){
@@ -1904,7 +1926,7 @@ function cambiarCorte(t){
   else arrancar(t === 'ALERT');
 }
 document.getElementById('tabABAST').addEventListener('click', function(){ cambiarCorte('ABAST'); });
-document.getElementById('tabALERT').addEventListener('click', function(){ cambiarCorte('ALERT'); });
+document.getElementById('tabALERT').addEventListener('click', function(){ cambiarCorte('ALERT'); marcarAlertasVistas(); revisarAlertasNuevas(); });
 function mostrarMenu(){
   if(AREA) VISTA_AREA[AREA] = VISTA;
   AREA = '';
@@ -1924,7 +1946,7 @@ function entrar(area){
   document.getElementById('vTarj').classList.toggle('active', vq === 'cards');
   document.getElementById('vTabla').classList.toggle('active', vq === 'tabla');
   /* Corte siempre trae lo último publicado al entrar (la copia del equipo se ve mientras llega) */
-  if(area === 'corte'){ DATA.DESTINO = null; DATA.ABAST = null; DATA.ALERT = null; NUEVO_PEND = false; ocultarNuevo(); }
+  if(area === 'corte'){ DATA.DESTINO = null; DATA.ABAST = null; DATA.ALERT = null; NUEVO_PEND = false; ocultarNuevo(); setTimeout(revisarAlertasNuevas, 0); }
   document.body.classList.remove('enMenu');
   document.getElementById('pMenu').hidden = true;
   document.getElementById('btnMenu').hidden = false;

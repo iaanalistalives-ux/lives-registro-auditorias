@@ -718,7 +718,7 @@ font-size:12.5px;margin-bottom:14px;}
   <div class="card">
     <div class="tira est"></div>
     <div class="cbody">
-      <p class="ct">Lo que las auditoras están viendo ahora</p>
+      <p class="ct">Lo que se está viendo ahora</p>
       <p class="ph">Cada carga reemplaza el programa vigente y guarda el anterior. Se registra quién lo subió y cuándo.</p>
       <div class="estado" id="estado">
         <div class="ebox"><div class="et">Costura</div><div class="ev">—</div><div class="ed">Cargando…</div></div>
@@ -744,7 +744,7 @@ font-size:12.5px;margin-bottom:14px;}
   <div class="grid2">
 
     <!-- COSTURA -->
-    <div class="card">
+    <div class="card" id="cardCOSTURA">
       <div class="tira cos"></div>
       <div class="cbody">
         <p class="ct">Programa de Costura</p>
@@ -762,8 +762,27 @@ font-size:12.5px;margin-bottom:14px;}
       </div>
     </div>
 
+    <!-- COSTURA · DESTINO (PCP, Luisa) · 14/12/2026: se guarda aparte del de Calidad; alimenta Destino (Abastecimiento y Alertas) -->
+    <div class="card" id="cardDESTINO">
+      <div class="tira cos"></div>
+      <div class="cbody">
+        <p class="ct">Programa de costura · Destino</p>
+        <p class="ph">Archivo <b>PROGRAMA DE COSTURA … .xlsm</b> — se lee solo la pestaña <b>DESTINO</b>.</p>
+        <div class="drop" id="dropDESTINO">
+          <div class="big">Arrastra el archivo aquí</div>
+          <div class="sm">o haz clic para buscarlo · .xlsm o .xlsx</div>
+        </div>
+        <input type="file" id="fileDESTINO" accept=".xlsm,.xlsx,.xls" class="hide">
+        <div class="fila">
+          <label class="lab" for="fpDESTINO">Fecha del programa</label>
+          <input type="date" id="fpDESTINO">
+        </div>
+        <div class="res" id="resDESTINO"></div>
+      </div>
+    </div>
+
     <!-- ACABADOS -->
-    <div class="card">
+    <div class="card" id="cardACABADO">
       <div class="tira aca"></div>
       <div class="cbody">
         <p class="ct">Programa de Acabados</p>
@@ -877,6 +896,10 @@ var DEF = {
 var CLIENTES = {THY:'THEORY', EFI:'EILEEN FISHER', PAK:'PAKA', VIN:'VINCE',
                 QMA:'QUIMA', PEC:'PERUVIAN', HEL:'HELMUT LANG'};
 
+/* 14/12/2026: el programa de costura de PCP (Destino) se lee igual que el de Calidad, pero se guarda aparte */
+DEF.DESTINO = JSON.parse(JSON.stringify(DEF.COSTURA));
+var NOMBRE_T = {COSTURA:'costura', DESTINO:'costura · Destino', ACABADO:'acabados'};
+function esCos(t){ return t === 'COSTURA' || t === 'DESTINO'; }
 var MAY = {TALLER:1, PROVEEDOR:1, GRUPO:1, COLOR:1, DESTINO:1, OP:1, PO:1, ESTILO:1};
 
 /* ================= UTILIDADES ================= */
@@ -934,7 +957,7 @@ function leerPrograma(wb, tipo){
   var def = DEF[tipo];
   var ws = wb.Sheets[def.hoja];
   if(!ws) throw new Error('El archivo no tiene la pestaña "' + def.hoja + '". Revisa que sea el programa de ' +
-                          (tipo === 'COSTURA' ? 'costura' : 'acabados') + '.');
+                          NOMBRE_T[tipo] + '.');
   var rng = XLSX.utils.decode_range(ws['!ref']);
 
   /* 1) fila de encabezados: la primera de las 12 primeras que tenga OP y GRUPO */
@@ -970,7 +993,7 @@ function leerPrograma(wb, tipo){
     var cp = def.campos[i], clave = cp[1] + '#' + cp[2];
     var nomCol = cp[1] + (cp[2] > 1 ? ' (2da vez)' : '');
     /* PCP cambio el encabezado DESTINO por TALLER (nov-2026): se aceptan los dos nombres */
-    if(idx[clave] === undefined && cp[0] === 'TALLER' && tipo === 'COSTURA') clave = 'DESTINO#1';
+    if(idx[clave] === undefined && cp[0] === 'TALLER' && esCos(tipo)) clave = 'DESTINO#1';
     if(idx[clave] === undefined){
       if(cp[4]) faltanOpc.push(nomCol); else faltan.push(nomCol);
     }
@@ -1029,7 +1052,7 @@ function leerPrograma(wb, tipo){
     }
     /* La columna DESTINO trae "4164 QUISPE CHILON CLEVER": el numero es el servicio,
        el resto es el taller. Separarlos deja un filtro por taller usable. */
-    if(tipo === 'COSTURA'){
+    if(esCos(tipo)){
       var td = String(fila.TALLER || '');
       var mt = /^(\d{3,6})\s*[-\u2013]?\s*(.+)$/.exec(td);
       if(mt){ fila.SERVICIO = mt[1]; fila.TALLER = mt[2].trim(); }
@@ -1086,12 +1109,12 @@ function idEnvio(){
 
 /* ================= ESTADO EN PANTALLA ================= */
 
-var ESTADO = {COSTURA:null, ACABADO:null};
+var ESTADO = {COSTURA:null, ACABADO:null, DESTINO:null};
 
 function pintarEstado(){
   var cont = document.getElementById('estado');
   var html = '';
-  [['COSTURA','Costura'],['ACABADO','Acabados']].forEach(function(par){
+  [['COSTURA','Costura'],['DESTINO','Costura · Destino'],['ACABADO','Acabados']].forEach(function(par){
     var e = ESTADO[par[0]];
     if(!e){
       html += '<div class="ebox"><div class="et">' + par[1] + '</div>' +
@@ -1110,8 +1133,8 @@ function pintarEstado(){
   cont.innerHTML = html;
 
   var partes = [];
-  ['COSTURA','ACABADO'].forEach(function(t){
-    if(ESTADO[t]) partes.push((t === 'COSTURA' ? 'Costura' : 'Acabados') + ': ' + isoADMY(ESTADO[t].fechaPrograma));
+  ['COSTURA','DESTINO','ACABADO'].forEach(function(t){
+    if(ESTADO[t]) partes.push({COSTURA:'Costura', DESTINO:'Destino', ACABADO:'Acabados'}[t] + ': ' + isoADMY(ESTADO[t].fechaPrograma));
   });
   document.getElementById('hstate').textContent = partes.length ? partes.join(' · ') : 'Sin programas publicados';
 }
@@ -1120,7 +1143,7 @@ function estadoSupabase(){
   return sbFetch('publico_programas_estado?select=tipo,fechaHora,usuario,fechaPrograma,filas,hay_carga')
   .then(function(est){
     if(!est.length) throw new Error('Supabase sin programas');
-    var out = {COSTURA:null, ACABADO:null};
+    var out = {COSTURA:null, ACABADO:null, DESTINO:null};
     est.forEach(function(e){
       if(e.hay_carga) out[e.tipo] = {fechaHora:e.fechaHora || '', usuario:e.usuario || '',
                                      fechaPrograma:e.fechaPrograma || '', filas:Number(e.filas || 0)};
@@ -1142,9 +1165,9 @@ function cargarEstado(){
 
 /* ================= FLUJO POR TIPO ================= */
 
-var LEIDO = {COSTURA:null, ACABADO:null};
+var LEIDO = {COSTURA:null, ACABADO:null, DESTINO:null};
 /* Archivo leído y sin publicar: lo consulta la ventana «+ Subir archivos» al cerrar */
-window.lsTrabajoPendiente = function(){ return ['COSTURA','ACABADO'].some(function(t){ return LEIDO[t] && !LEIDO[t].publicado; }); };
+window.lsTrabajoPendiente = function(){ return ['COSTURA','DESTINO','ACABADO'].some(function(t){ return LEIDO[t] && !LEIDO[t].publicado; }); };
 
 function conectar(tipo){
   var drop = document.getElementById('drop' + tipo);
@@ -1234,7 +1257,7 @@ function pintarResumen(tipo){
   h += '<div class="chips">' +
        '<span class="chip">Filas <b>' + out.filas.length + '</b></span>' +
        '<span class="chip">OP distintas <b>' + out.opsDistintas + '</b></span>' +
-       '<span class="chip">' + (tipo === 'COSTURA' ? 'Talleres' : 'Proveedores') + ' <b>' + Object.keys(talleres).length + '</b></span>' +
+       '<span class="chip">' + (esCos(tipo) ? 'Talleres' : 'Proveedores') + ' <b>' + Object.keys(talleres).length + '</b></span>' +
        '<span class="chip">Bloques <b>' + Object.keys(responsables).length + '</b></span>' +
        (out.errores ? '<span class="chip">Celdas con error <b>' + out.errores + '</b></span>' : '') +
        '</div>';
@@ -1301,7 +1324,7 @@ function pintarResumen(tipo){
   if(grave){
     h += '<label class="conf" style="display:flex" id="confbox' + tipo + '">' +
          '<input type="checkbox" id="chk' + tipo + '">' +
-         '<span>Revisé los avisos de arriba y confirmo que este es el archivo que deben ver las auditoras.</span>' +
+         '<span>Revisé los avisos de arriba y confirmo que este es el archivo que ' + (tipo === 'DESTINO' ? 'debe verse en Destino' : 'deben ver las auditoras') + '.</span>' +
          '</label>';
   }
 
@@ -1322,7 +1345,7 @@ function pintarResumen(tipo){
   h += '<div class="ph" style="margin-top:6px">Primeras 12 filas de ' + out.filas.length + '.</div>';
 
   h += '<div class="fila"><button class="btn primary" id="pub' + tipo + '">Publicar programa de ' +
-       (tipo === 'COSTURA' ? 'costura' : 'acabados') + '</button>' +
+       NOMBRE_T[tipo] + '</button>' +
        '<span class="ph spacer" id="msg' + tipo + '"></span></div>';
 
   res.innerHTML = h;
@@ -1338,13 +1361,14 @@ function pintarResumen(tipo){
 }
 
 var PUEDE_PUBLICAR = null;   /* null = todavia no se sabe */
+var PUEDE_TIPO = null;       /* {COSTURA, ACABADO, DESTINO}: qué programa puede publicar esta persona */
 
 function publicar(tipo){
   var out = LEIDO[tipo];
   if(!out) return;
-  if(PUEDE_PUBLICAR === false){
+  if(PUEDE_PUBLICAR === false || (PUEDE_TIPO && PUEDE_TIPO[tipo] === false)){
     document.getElementById('msg' + tipo).innerHTML =
-      '<span style="color:#DC2626;font-weight:700">Tu usuario no tiene permiso para publicar programas.</span>';
+      '<span style="color:#DC2626;font-weight:700">Tu usuario no tiene permiso para publicar este programa.</span>';
     return;
   }
   var msg = document.getElementById('msg' + tipo);
@@ -1381,7 +1405,7 @@ function publicar(tipo){
   }).then(function(r){
     msg.innerHTML = '<b style="color:#0F7A5A">Publicado' + (r.duplicado ? ' (ya estaba publicado)' : '') +
                     '.</b> ' + r.filas + ' filas · el programa anterior (' + r.filasAntes +
-                    ' filas) quedó guardado. Las auditoras ya lo ven.';
+                    ' filas) quedó guardado. ' + (tipo === 'DESTINO' ? 'Ya se ve en Destino (Abastecimiento y Alertas).' : 'Las auditoras ya lo ven.');
   })['catch'](function(err){
     btn.disabled = false;
     msg.innerHTML = '<span style="color:#DC2626;font-weight:700">No se pudo publicar: ' +
@@ -1397,14 +1421,23 @@ function quienSoy(){
   var s = (window.LIVES_SESION && window.LIVES_SESION.actual) ? window.LIVES_SESION.actual() : null;
   document.getElementById('yo').textContent = s ? (s.nombre || s.usuario) : '—';
   if(!s) return;
-  sbRpc('prog_puede_subir', {}).then(function(puede){
-    PUEDE_PUBLICAR = (puede === true);
-    if(PUEDE_PUBLICAR) return;
+  sbRpc('prog_mis_tipos', {}).then(function(t){
+    /* 14/12/2026: cada persona publica solo su programa (Luz: Costura y Acabados; Luisa: Costura · Destino).
+       Si puede alguno, los recuadros que no le tocan se esconden. */
+    PUEDE_TIPO = t || {};
+    var alguno = ['COSTURA','DESTINO','ACABADO'].some(function(x){ return PUEDE_TIPO[x] === true; });
+    PUEDE_PUBLICAR = alguno;
+    if(alguno){
+      ['COSTURA','DESTINO','ACABADO'].forEach(function(x){
+        var c = document.getElementById('card' + x); if(c) c.style.display = PUEDE_TIPO[x] === true ? '' : 'none';
+      });
+      return;
+    }
     var a = document.getElementById('avisoPermiso');
     a.classList.remove('hide');
     a.innerHTML = '<b>Tu usuario no puede publicar programas.</b> Puedes leer el archivo y revisarlo, ' +
                   'pero el botón de publicar está apagado. Pide el permiso al área de Datos e IA.';
-    ['COSTURA','ACABADO'].forEach(function(t){
+    ['COSTURA','DESTINO','ACABADO'].forEach(function(t){
       var b = document.getElementById('pub' + t);
       if(b) b.disabled = true;
     });
@@ -1413,6 +1446,7 @@ function quienSoy(){
 quienSoy();
 
 conectar('COSTURA');
+conectar('DESTINO');
 conectar('ACABADO');
 cargarEstado();
 </script>

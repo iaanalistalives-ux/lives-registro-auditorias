@@ -772,6 +772,22 @@ body.enMenu .bar,body.enMenu #chips,body.enMenu #cardTabla,body.enMenu #cards,bo
 #btnMenu{margin:0;padding:7px 12px;border-radius:8px;font:700 13px Calibri,Arial,sans-serif;background:#fff;color:#0F7A5A;border:1px solid #C9D8D3;cursor:pointer;white-space:nowrap}
 #btnMenu:hover{background:#EEF5F2}
 #btnMenu[hidden]{display:none!important}
+/* 14/12/2026 (pedido de Luisa): la pestaña Alertas palpita si hay alertas que la persona todavía no vio */
+#tabALERT.palpita{position:relative;animation:lsPalpita 1.4s ease-in-out infinite}
+#tabALERT.palpita::after{content:'';position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:#E07B00}
+@keyframes lsPalpita{0%,100%{box-shadow:0 0 0 0 rgba(224,123,0,.55)}50%{box-shadow:0 0 0 6px rgba(224,123,0,0)}}
+@media (prefers-reduced-motion:reduce){#tabALERT.palpita{animation:none}}
+#lsNuevo{display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(14,59,54,.45);align-items:center;justify-content:center;padding:16px}
+#lsNuevo.on{display:flex}
+#lsNuevo .lsNuCaja{background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:26px 28px;max-width:360px;width:100%;text-align:center;font-family:Calibri,Arial,sans-serif;border-top:5px solid #0F7A5A}
+#lsNuevo .lsNuT{font-size:20px;font-weight:700;color:#0E3B36;margin-bottom:6px}
+#lsNuevo .lsNuD{font-size:14px;color:#4B5B57;margin-bottom:18px}
+#lsNuevo button{background:#0F7A5A;color:#fff;border:0;border-radius:10px;padding:11px 26px;font:700 15px Calibri,Arial,sans-serif;cursor:pointer;width:100%}
+html[data-tema="oscuro"] #lsNuevo .lsNuCaja{background:#112A25!important;border-top-color:#3CC495!important}
+html[data-tema="oscuro"] #lsNuevo .lsNuT{color:#E3ECE9!important}
+html[data-tema="oscuro"] #lsNuevo .lsNuD{color:#A9BDB7!important}
+@media(max-width:700px){#lsNuevo{padding:0}#lsNuevo .lsNuCaja{max-width:none;height:100%;border-radius:0;display:flex;flex-direction:column;justify-content:center}}
+@media print{#lsNuevo{display:none!important}}
 html[data-tema="oscuro"] #btnMenu{background:#112A25!important;color:#3CC495!important;border-color:#28463F!important}
 @media print{#btnMenu,#pMenu{display:none!important}}
 /* cuadritos por día */
@@ -863,6 +879,8 @@ td.ab-sin{color:var(--taupe);font-weight:700}
       <button id="tabACABADO">Acabados</button>
     </div>
     <input type="search" id="q" placeholder="Buscar estilo...">
+    <input type="search" id="fGrupo" placeholder="Buscar grupo..." list="lGrupos" style="display:none" autocomplete="off">
+    <datalist id="lGrupos"></datalist>
     <div class="quick">
       <button data-q="">Todo</button>
       <button data-q="hoy">Hoy</button>
@@ -1276,6 +1294,9 @@ function arrancar(forzar){
     }
   }
   if(!hayLocal){
+    document.getElementById('cards').innerHTML = '<div class="vacio">Cargando…</div>';
+    document.getElementById('tblwrap').innerHTML = '<div class="vacio">Cargando…</div>';
+    document.getElementById('chips').innerHTML = '';
     document.getElementById('vt').textContent = 'Cargando el programa de ' + DEF[TIPO].etq + '…';
     document.getElementById('vd').textContent = 'Un momento.';
   }
@@ -1308,6 +1329,10 @@ function construirFiltros(){
   });
   llenar('fTaller', Object.keys(tall).sort(), 'Todos los ' + def.labTaller);
   llenar('fCliente', Object.keys(cli).sort(), 'Todos los clientes');
+  if(TIPO === 'ABAST'){
+    var gr = {}; filas.forEach(function(f){ if(f.GRUPO) gr[f.GRUPO] = 1; });
+    document.getElementById('lGrupos').innerHTML = Object.keys(gr).sort().map(function(g){ return '<option value="' + g.replace(/"/g,'&quot;') + '">'; }).join('');
+  }
 
   var sel = document.getElementById('fCampoFecha');
   sel.innerHTML = '';
@@ -1336,6 +1361,7 @@ function filtrar(){
   var c = document.getElementById('fCliente').value;
   var est = (TIPO === 'ABAST') ? document.getElementById('fEstado').value : '';
   var dfn = (TIPO === 'ABAST') ? TALLER_DEF : '';
+  var gq = (TIPO === 'ABAST') ? document.getElementById('fGrupo').value.trim().toUpperCase() : '';
   var tal = (TIPO === 'ALERT') ? document.getElementById('fTipoAl').value : '';
   var campo = document.getElementById('fCampoFecha').value;
   var d1 = document.getElementById('fDesde').value;
@@ -1343,6 +1369,7 @@ function filtrar(){
 
   return filas.filter(function(f){
     if(t && f[def.colTaller] !== t) return false;
+    if(gq && String(f.GRUPO || '').toUpperCase().indexOf(gq) < 0) return false;
     if(c && f.CLIENTE !== c) return false;
     if(est && f.ABAST_EST !== est) return false;
     if(dfn && (dfn === 'DEF') !== porDefinir(f)) return false;
@@ -1455,7 +1482,7 @@ function render(){
 
   /* contador de filtros activos (para el botón de celular) */
   var act = 0;
-  ['fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ if(document.getElementById(id).value) act++; });
+  ['fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ if(document.getElementById(id).value) act++; });
   document.getElementById('fbtn').textContent = 'Filtros' + (act ? ' (' + act + ')' : '');
 
   Array.prototype.forEach.call(document.querySelectorAll('#segDef button'), function(b){
@@ -1496,6 +1523,7 @@ function render(){
   document.getElementById('cards').classList.toggle('ab', TIPO === 'ABAST');
   if(comoCards){ if(TIPO === 'ABAST') pintarCardsAbast(filas); else pintarCards(filas); }
   else pintarTabla(filas);
+  setTimeout(ajustarAltoTabla, 0);
 }
 
 function pintarTabla(filas){
@@ -1744,7 +1772,7 @@ function cambiarTipo(t){
 document.getElementById('tabCOSTURA').addEventListener('click', function(){ cambiarTipo('COSTURA'); });
 document.getElementById('tabACABADO').addEventListener('click', function(){ cambiarTipo('ACABADO'); });
 
-['q','fTaller','fCliente','fEstado','fTipoAl','fCampoFecha','fDesde','fHasta'].forEach(function(id){
+['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fCampoFecha','fDesde','fHasta'].forEach(function(id){
   var el = document.getElementById(id);
   function h(){
     if(id === 'fDesde' || id === 'fHasta') QUICK = '';
@@ -1757,6 +1785,66 @@ document.getElementById('tabACABADO').addEventListener('click', function(){ camb
 Array.prototype.forEach.call(document.querySelectorAll('.quick button'), function(b){
   b.addEventListener('click', function(){ aplicarQuick(b.getAttribute('data-q')); });
 });
+/* 14/12/2026 (pedido de Luisa): la tabla usa todo el alto de la pantalla, debajo de la barra fija */
+function ajustarAltoTabla(){
+  var w = document.getElementById('tblwrap'); if(!w) return;
+  if(esMovil()){ w.style.maxHeight = ''; return; }
+  var bar = document.querySelector('.bar'), hb = bar ? bar.getBoundingClientRect().height : 0;
+  w.style.maxHeight = Math.max(320, window.innerHeight - hb - 28) + 'px';
+}
+window.addEventListener('resize', ajustarAltoTabla);
+
+/* 14/12/2026 (pedido de Luisa): si PCP publica otra vez mientras alguien mira Corte, sale «Hay actualizaciones».
+   Se pregunta a la base cada 2 minutos, solo en Corte y con la pantalla a la vista; al presionar se vuelve a leer
+   el programa y las alertas sin salir de donde está (misma pestaña y mismos filtros). */
+var NUEVO_PEND = false, VISTA_AREA = {};
+function ocultarNuevo(){ var m = document.getElementById('lsNuevo'); if(m) m.classList.remove('on'); }
+function mostrarNuevo(){
+  var m = document.getElementById('lsNuevo');
+  if(!m){
+    m = document.createElement('div'); m.id = 'lsNuevo';
+    m.innerHTML = '<div class="lsNuCaja" role="dialog" aria-live="polite"><div class="lsNuT">Hay actualizaciones</div>' +
+                  '<div class="lsNuD">PCP publicó un programa nuevo.</div>' +
+                  '<button type="button" id="lsNuBtn">Actualizar</button></div>';
+    document.body.appendChild(m);
+    document.getElementById('lsNuBtn').addEventListener('click', function(){
+      ocultarNuevo(); NUEVO_PEND = false;
+      DATA.DESTINO = null; DATA.ABAST = null; DATA.ALERT = null;
+      arrancar(true);
+      if(TIPO === 'ALERT') cargar('ABAST', true)['catch'](function(){});   /* deja al día también el programa */
+      revisarAlertasNuevas();
+    });
+  }
+  m.classList.add('on');
+}
+/* Alertas no vistas: se guarda en el equipo la última alerta que la persona vio */
+var ULT_ALERTA = 0;
+function vistoAlertas(){ try{ return Number(localStorage.getItem('prog_alertas_visto') || 0); }catch(e){ return 0; } }
+function marcarAlertasVistas(){
+  if(ULT_ALERTA) try{ localStorage.setItem('prog_alertas_visto', String(ULT_ALERTA)); }catch(e){}
+  document.getElementById('tabALERT').classList.remove('palpita');
+}
+function revisarAlertasNuevas(){
+  if(AREA !== 'corte') return;
+  sbGet('publico_programas_cambios?select=id&order=id.desc&limit=1').then(function(r){
+    ULT_ALERTA = (r && r[0]) ? Number(r[0].id) : 0;
+    if(TIPO === 'ALERT'){ marcarAlertasVistas(); return; }
+    document.getElementById('tabALERT').classList.toggle('palpita', ULT_ALERTA > vistoAlertas());
+  })['catch'](function(){});
+}
+function revisarNuevo(){
+  if(AREA !== 'corte' || document.hidden || NUEVO_PEND) return;
+  var antes = ESTADO.DESTINO ? ESTADO.DESTINO.fechaHora : '';
+  if(!DATA.DESTINO) return;   /* todavía cargando */
+  sbGet('publico_programas_estado?select=fechaHora,hay_carga&tipo=eq.DESTINO').then(function(r){
+    var e = r && r[0]; if(!e || !e.hay_carga) return;
+    if((e.fechaHora || '') !== (antes || '') && AREA === 'corte'){ NUEVO_PEND = true; mostrarNuevo(); }
+  })['catch'](function(){});
+}
+setInterval(revisarNuevo, 120000);
+setInterval(function(){ if(!document.hidden) revisarAlertasNuevas(); }, 120000);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) revisarNuevo(); });
+
 function cambiarVista(v){
   if(VISTA === v) return;
   VISTA = v;
@@ -1778,7 +1866,7 @@ document.getElementById('fbtn').addEventListener('click', function(){
   document.getElementById('fpanel').classList.toggle('open');
 });
 document.getElementById('btnLimpiar').addEventListener('click', function(){
-  ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
+  ['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
   ORDEN = {col:null, asc:true};
   QUICK = ''; VISIBLES = porPagina();
   render();
@@ -1816,7 +1904,9 @@ function ajustarControles(){
   document.getElementById('segCorte').style.display = corte ? '' : 'none';
   document.getElementById('tabABAST').classList.toggle('active', TIPO === 'ABAST');
   document.getElementById('tabALERT').classList.toggle('active', al);
-  document.getElementById('fEstado').classList.toggle('hide', TIPO !== 'ABAST');
+  document.getElementById('fEstado').classList.add('hide');   /* 14/12/2026: Luisa pidió quitar «Todos los estados» */
+  document.getElementById('fGrupo').style.display = (TIPO === 'ABAST') ? '' : 'none';
+  document.getElementById('vTabla').style.order = corte ? '-1' : '';
   document.getElementById('segDef').style.display = (TIPO === 'ABAST') ? '' : 'none';
   document.getElementById('fTipoAl').classList.toggle('hide', !al);
   document.getElementById('labFecha').style.display = corte ? 'none' : '';
@@ -1828,7 +1918,7 @@ function ajustarControles(){
 function cambiarCorte(t){
   if(TIPO === t) return;
   TIPO = t; TIPO_COR = t;
-  ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
+  ['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
   ORDEN = {col:null, asc:true}; QUICK = ''; VISIBLES = porPagina();
   ajustarControles();
   if(t === 'ABAST' && DATA.DESTINO) DATA.ABAST = derivarAbast(DATA.DESTINO);
@@ -1836,9 +1926,11 @@ function cambiarCorte(t){
   else arrancar(t === 'ALERT');
 }
 document.getElementById('tabABAST').addEventListener('click', function(){ cambiarCorte('ABAST'); });
-document.getElementById('tabALERT').addEventListener('click', function(){ cambiarCorte('ALERT'); });
+document.getElementById('tabALERT').addEventListener('click', function(){ cambiarCorte('ALERT'); marcarAlertasVistas(); revisarAlertasNuevas(); });
 function mostrarMenu(){
+  if(AREA) VISTA_AREA[AREA] = VISTA;
   AREA = '';
+  ocultarNuevo();
   document.body.classList.add('enMenu');
   document.getElementById('pMenu').hidden = false;
   document.getElementById('btnMenu').hidden = true;
@@ -1846,12 +1938,20 @@ function mostrarMenu(){
 }
 function entrar(area){
   if(TIPO === 'COSTURA' || TIPO === 'ACABADO') TIPO_CAL = TIPO;
+  if(AREA) VISTA_AREA[AREA] = VISTA;
   AREA = area;
+  /* En PC, Corte abre en tabla y Calidad como siempre; cada área recuerda su vista */
+  var vq = VISTA_AREA[area] || (area === 'corte' ? 'tabla' : 'cards');
+  VISTA = vq;
+  document.getElementById('vTarj').classList.toggle('active', vq === 'cards');
+  document.getElementById('vTabla').classList.toggle('active', vq === 'tabla');
+  /* Corte siempre trae lo último publicado al entrar (la copia del equipo se ve mientras llega) */
+  if(area === 'corte'){ DATA.DESTINO = null; DATA.ABAST = null; DATA.ALERT = null; NUEVO_PEND = false; ocultarNuevo(); setTimeout(revisarAlertasNuevas, 0); }
   document.body.classList.remove('enMenu');
   document.getElementById('pMenu').hidden = true;
   document.getElementById('btnMenu').hidden = false;
   var corte = (area === 'corte');
-  ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
+  ['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
   QUICK = ''; ORDEN = {col:null, asc:true}; VISIBLES = porPagina();
   var t = corte ? TIPO_COR : TIPO_CAL;
   TIPO = t;

@@ -1628,22 +1628,9 @@ function pintarTabla(filas){
     cont.innerHTML = '<div class="vacio">No hay filas con esos filtros. Prueba quitando alguno o usa Limpiar.</div>';
     return;
   }
-  if(TIPO === 'ABAST' && (!ORDEN.col || ORDEN.col === 'ABAST_INI')){ pintarPivotAbast(filas, cont); return; }
-  /* 14/12/2026 · Calidad (Costura y Acabados) también como tabla dinámica, por la fecha con la que se ordena */
-  if(TIPO === 'COSTURA' || TIPO === 'ACABADO'){
-    var cdia = ORDEN.col || def.ordenDef, cfec = null;
-    def.cols.forEach(function(c){ if(c[0] === cdia) cfec = c; });
-    if(cfec && cfec[2] === 'f'){
-      var frente = ['GRUPO','ESTILO','OP','COLOR'], pc = [];
-      frente.forEach(function(k){ def.cols.forEach(function(c){ if(c[0] === k) pc.push(c); }); });
-      def.cols.forEach(function(c){ if(frente.indexOf(c[0]) < 0 && c[0] !== cdia) pc.push(c); });
-      pintarPivotAbast(filas, cont, {def:def, colDia:cdia, etq:cfec[1], cols:pc, clave:function(f){
-        var v = String(f[cdia] == null ? '' : f[cdia]);
-        return (esFechaISO(v) && v.slice(0,4) >= '2000') ? [v.slice(0,10), 'PEND'] : ['SIN', 'SIN'];   /* año 1900 = relleno de la macro */
-      }});
-      return;
-    }
-  }
+  /* tabla dinámica (Abastecimiento y Calidad ordenadas por fecha, 14/12/2026) */
+  var PV = pivotParams();
+  if(PV){ pintarPivotAbast(filas, cont, PV); return; }
   var colOrden = ORDEN.col || def.ordenDef;
   var h = '<table><thead><tr>';
   def.cols.forEach(function(c){
@@ -1691,15 +1678,33 @@ function pintarTabla(filas){
 /* 14/12/2026 · Abastecimiento como tabla dinámica (pedido de Christian): una franja por día de inicio
    (se pliega con un clic) con líneas y unidades; dentro, grupo, estilo y OP una sola vez y subtotal por grupo */
 var PV_PLEGADO = {};
-function pintarPivotAbast(filas, cont, P){
-  /* P (14/12/2026, Calidad): {def, colDia, etq, cols, clave(f) -> [día, estado]}; sin P es Abastecimiento */
-  P = P || {def:DEF.ABAST, colDia:'ABAST_INI', etq:'Inicio', clave:function(f){ return [f.ABAST_INI, f.ABAST_EST]; }};
-  var def = P.def, cols = P.cols || def.cols.filter(function(c){ return c[0] !== P.colDia; }), nc = cols.length;
+/* 14/12/2026 · qué tabla dinámica corresponde a lo que se ve (null = lista plana). La usan la tabla y el Excel. */
+function pivotParams(){
+  var def = DEF[TIPO];
+  if(TIPO === 'ABAST' && (!ORDEN.col || ORDEN.col === 'ABAST_INI'))
+    return {def:def, colDia:'ABAST_INI', etq:'Inicio', clave:function(f){ return [f.ABAST_INI, f.ABAST_EST]; }};
+  if(TIPO === 'COSTURA' || TIPO === 'ACABADO'){
+    var cdia = ORDEN.col || def.ordenDef, cfec = null;
+    def.cols.forEach(function(c){ if(c[0] === cdia) cfec = c; });
+    if(cfec && cfec[2] === 'f'){
+      var frente = ['GRUPO','ESTILO','OP','COLOR'], pc = [];
+      frente.forEach(function(k){ def.cols.forEach(function(c){ if(c[0] === k) pc.push(c); }); });
+      def.cols.forEach(function(c){ if(frente.indexOf(c[0]) < 0 && c[0] !== cdia) pc.push(c); });
+      return {def:def, colDia:cdia, etq:cfec[1], cols:pc, clave:function(f){
+        var v = String(f[cdia] == null ? '' : f[cdia]);
+        return (esFechaISO(v) && v.slice(0,4) >= '2000') ? [v.slice(0,10), 'PEND'] : ['SIN', 'SIN'];   /* año 1900 = relleno de la macro */
+      }};
+    }
+  }
+  return null;
+}
+/* días de la tabla dinámica: [{k, tit, tag, cls, est, u, f:[filas]}] */
+function datosPivot(filas, P){
   var hoy = hoyISO(), man = sumarDias(hoy, 1);
   var dias = [], porDia = {};
   filas.forEach(function(f){
     var kk = P.clave(f), k = kk[0];
-    if(!porDia[k]){ porDia[k] = {f:[], u:0, est:kk[1]}; dias.push(k); }
+    if(!porDia[k]){ porDia[k] = {k:k, f:[], u:0, est:kk[1]}; dias.push(k); }
     porDia[k].f.push(f); var r = Number(f.REQ); if(isFinite(r)) porDia[k].u += r;
   });
   if(P.cols){
@@ -1716,15 +1721,7 @@ function pintarPivotAbast(filas, cont, P){
       }).map(function(x){ return x[0]; });
     });
   }
-  var fl = ORDEN.col === P.colDia && !ORDEN.asc ? ' <span class="ar">▼</span>' : ' <span class="ar">▲</span>';
-  var h = '<table class="pv"><thead><tr>';
-  cols.forEach(function(c, i){
-    h += '<th data-col="' + (i === 0 ? P.colDia : c[0]) + '"' + (c[2] === 'n' ? ' style="text-align:right"' : '') + '>' +
-         (i === 0 ? esc(P.etq) + ' › ' : '') + c[1] + (i === 0 ? fl : '') + '</th>';
-  });
-  h += '</tr></thead><tbody>';
-  dias.forEach(function(k, nd){
-    if(nd) h += '<tr class="pv-sp"><td colspan="' + nc + '"></td></tr>';
+  return dias.map(function(k){
     var D = porDia[k], cls = 'pv-dia', tag = '', tit;
     if(D.est === 'OK'){ cls += ' ok'; tit = 'Abastecido'; }
     else if(D.est === 'SIN'){ cls += ' sin'; tit = 'Sin fecha aún'; }
@@ -1735,6 +1732,25 @@ function pintarPivotAbast(filas, cont, P){
       else if(k === man) tag = 'Mañana';
       else if(k < hoy) cls += ' pasado';
     }
+    D.tit = tit; D.tag = tag; D.cls = cls;
+    return D;
+  });
+}
+function pintarPivotAbast(filas, cont, P){
+  /* P (14/12/2026): {def, colDia, etq, cols, clave(f) -> [día, estado]}; sale de pivotParams() */
+  P = P || pivotParams();
+  var def = P.def, cols = P.cols || def.cols.filter(function(c){ return c[0] !== P.colDia; }), nc = cols.length;
+  var DIAS = datosPivot(filas, P);
+  var fl = ORDEN.col === P.colDia && !ORDEN.asc ? ' <span class="ar">▼</span>' : ' <span class="ar">▲</span>';
+  var h = '<table class="pv"><thead><tr>';
+  cols.forEach(function(c, i){
+    h += '<th data-col="' + (i === 0 ? P.colDia : c[0]) + '"' + (c[2] === 'n' ? ' style="text-align:right"' : '') + '>' +
+         (i === 0 ? esc(P.etq) + ' › ' : '') + c[1] + (i === 0 ? fl : '') + '</th>';
+  });
+  h += '</tr></thead><tbody>';
+  DIAS.forEach(function(D, nd){
+    if(nd) h += '<tr class="pv-sp"><td colspan="' + nc + '"></td></tr>';
+    var k = D.k, cls = D.cls, tag = D.tag, tit = D.tit;
     var pleg = !!PV_PLEGADO[k];
     h += '<tr class="' + cls + '" data-dia="' + esc(k) + '"><td colspan="' + nc + '"><span class="fl">' + (pleg ? '▸' : '▾') + '</span>' +
          '<span class="d">' + esc(tit) + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : '') +
@@ -1967,7 +1983,180 @@ function pintarCardsAbast(filas){
 }
 
 /* ---------- descarga ---------- */
+/* 14/12/2026 · Excel con forma de tabla dinámica (pedido de Christian): hoja 1 igual a la pantalla
+   (franja por día, grupo/estilo/OP una vez, bandas por grupo, total por grupo y total general; los días
+   se pliegan con + / − como una dinámica) y hoja «Detalle» con la lista plana y autofiltro. ExcelJS,
+   formato LIVES (estándar lives-excel). Si algo falla, se baja la lista de siempre. */
+function cargarExcelJSProg(){
+  if(window.ExcelJS) return Promise.resolve();
+  return new Promise(function(ok, mal){
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+    s.onload = function(){ ok(); }; s.onerror = function(){ mal(new Error('sin conexión')); };
+    document.head.appendChild(s);
+  });
+}
+function descargarPivot(filas, P){
+  var def = P.def, cols = P.cols || def.cols.filter(function(c){ return c[0] !== P.colDia; }), nc = cols.length;
+  var DIAS = datosPivot(filas, P);
+  var C = {PET:'FF0E3B36', SLATE:'FF4E6B78', SAL:'FF0F7A5A', SALO:'FF0B815E', GRIS:'FF5F726C', TXT:'FF333333',
+           DIA:'FFE3EFEA', HOY:'FFFEF6E7', BANDA:'FFEEF5F1', TOT:'FFEAF3EF', BORDE:'FFDCE5E2'};
+  var logo = ''; try{ var m = /LOGO_B64:'([^']+)'/.exec(document.getElementById('lsXlsJs').textContent); if(m) logo = m[1]; }catch(e){}
+  var tab = TIPO === 'ABAST' ? 'Abastecimiento' : (TIPO === 'COSTURA' ? 'Costura' : 'Acabados');
+  var titulo = (document.title || '').replace(/^LIVES\s*·\s*/, '').trim() + ' · ' + tab;
+  var e = ESTADO[SRC(TIPO)], filt = [];
+  [['q','Estilo'],['fGrupo','Grupo'],['fTaller', def.colTaller === 'PROVEEDOR' ? 'Proveedor' : 'Taller'],['fCliente','Cliente'],['fTipoAl',''],['fDesde','Desde'],['fHasta','Hasta']].forEach(function(x){
+    var el = document.getElementById(x[0]); if(!el || !el.value || el.offsetParent === null && x[0] !== 'fDesde' && x[0] !== 'fHasta') return;
+    var v = el.value; if(el.type === 'date') v = isoADMY(v);
+    if(x[1]) filt.push(x[1] + ': ' + v);
+  });
+  if(TIPO === 'ABAST' && TALLER_DEF) filt.push(TALLER_DEF === 'DEF' ? 'Por definir' : 'Con taller');
+  var sub = (e ? 'Programa del ' + isoADMY(e.fechaPrograma) : '') + (filt.length ? ' · ' + filt.join(' · ') : ' · Sin filtros');
+  var formula = 'Una franja por día de «' + P.etq + '» · Unidades = suma de Req. · ' + nfmt(filas.length) + (filas.length === 1 ? ' línea' : ' líneas');
+  var hoyTxt = new Date().toLocaleString('es-PE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  var COD = {GRUPO:1, ESTILO:1, OP:1, ORDEN_CORTE:1, PO:1, SERVICIO:1};
+  function valor(c, v){
+    if(v === '' || v == null) return null;
+    if(c[2] === 'n'){ var x = Number(v); return isFinite(x) ? x : String(v); }
+    if(c[2] === 'f'){ var mm = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v)); if(mm && +mm[1] >= 2000) return new Date(+mm[1], +mm[2]-1, +mm[3]); return String(v); }
+    return String(v);
+  }
+  function fmt(c, v){ return (c[2] === 'n' && typeof v === 'number') ? '#,##0' : ((c[2] === 'f' && v instanceof Date) ? 'dd/mm/yyyy' : '@'); }
+  function banda(h, fila, n, txt, tipo){
+    h.mergeCells(fila, 1, fila, n); var c = h.getCell(fila, 1); c.value = txt;
+    if(tipo === 't'){ c.fill = {type:'pattern', pattern:'solid', fgColor:{argb:C.PET}}; c.font = {name:'Calibri', size:13, bold:true, color:{argb:'FFFFFFFF'}}; c.alignment = {vertical:'middle', horizontal:'left', indent:18}; h.getRow(fila).height = 34; }
+    else if(tipo === 's'){ c.fill = {type:'pattern', pattern:'solid', fgColor:{argb:C.SLATE}}; c.font = {name:'Calibri', size:10, bold:true, color:{argb:'FFFFFFFF'}}; c.alignment = {vertical:'middle', horizontal:'left', indent:18}; h.getRow(fila).height = 18; }
+    else { c.font = {name:'Calibri', size:9, italic:true, color:{argb:C.GRIS}}; c.alignment = {vertical:'middle', horizontal:'left', indent:1}; h.getRow(fila).height = 16; }
+  }
+  function cabecera(wb, h, n, t){
+    var f = 1; banda(h, f++, n, t, 't');
+    if(logo){ var img = wb.addImage({base64:logo, extension:'png'}); h.addImage(img, {tl:{col:0.12, row:0.22}, ext:{width:120, height:31}}); }
+    banda(h, f++, n, sub, 's'); banda(h, f++, n, formula, 'n');
+    return f;
+  }
+  function encab(h, fila, tits){
+    tits.forEach(function(t, j){ var c = h.getCell(fila, j+1); c.value = t;
+      c.fill = {type:'pattern', pattern:'solid', fgColor:{argb:C.SALO}}; c.font = {name:'Calibri', size:11, bold:true, color:{argb:'FFFFFFFF'}};
+      c.alignment = {vertical:'middle', horizontal:'center', wrapText:true}; });
+    h.getRow(fila).height = 22;
+  }
+  function anchos(h, tits, filasVal){
+    tits.forEach(function(t, j){
+      var mx = String(t).length;
+      filasVal.forEach(function(r){ var v = r[j]; var L = v == null ? 0 : (v instanceof Date ? 11 : (typeof v === 'number' ? String(Math.round(v)).length + 3 : String(v).length)); if(L > mx) mx = L; });
+      h.getColumn(j+1).width = Math.min(Math.max(mx + 3, 9), 42);
+    });
+  }
+  return cargarExcelJSProg().then(function(){
+    var wb = new ExcelJS.Workbook(); wb.creator = 'LIVES'; wb.created = new Date();
+    /* hoja 1: tabla dinámica */
+    /* sin fitToPage: ExcelJS escribe pageSetUpPr antes de outlinePr y Excel no abre el archivo */
+    var h = wb.addWorksheet(tab, {properties:{outlineLevelRow:1, outlineProperties:{summaryBelow:false}}, pageSetup:{orientation:'landscape'}});
+    var f = cabecera(wb, h, nc, titulo);
+    var tits = cols.map(function(c, i){ return (i === 0 ? P.etq + ' › ' : '') + c[1]; });
+    encab(h, f, tits); var fEnc = f; f++;
+    var iReq = -1; cols.forEach(function(c, j){ if(c[0] === 'REQ') iReq = j; });
+    var paraAncho = [], total = 0;
+    function celdaNum(r, j, v, bold, color){ var c = r.getCell(j+1); c.value = v; c.numFmt = '#,##0'; c.alignment = {horizontal:'right', vertical:'middle'}; c.font = {name:'Calibri', size:11, bold:!!bold, color:{argb:color || C.TXT}}; }
+    DIAS.forEach(function(D){
+      total += D.u;
+      var r = h.getRow(f), hasta = iReq > 0 ? iReq : nc;
+      if(hasta > 1) h.mergeCells(f, 1, f, hasta);
+      var c = r.getCell(1); c.value = D.tit + (D.tag ? ' · ' + D.tag : '') + ' · ' + D.f.length + (D.f.length === 1 ? ' línea' : ' líneas');
+      c.font = {name:'Calibri', size:11, bold:true, color:{argb:C.PET}}; c.alignment = {vertical:'middle', horizontal:'left', indent:1};
+      if(iReq >= 0) celdaNum(r, iReq, D.u, true, C.SAL);
+      for(var j = 0; j < nc; j++){ var cj = r.getCell(j+1);
+        cj.fill = {type:'pattern', pattern:'solid', fgColor:{argb:D.tag === 'Hoy' ? C.HOY : C.DIA}};
+        cj.border = {top:{style:'thin', color:{argb:C.SALO}}, bottom:{style:'hair', color:{argb:C.BORDE}}}; }
+      r.height = 20; f++;
+      var i = 0, gz = 0;
+      while(i < D.f.length){
+        var g = D.f[i].GRUPO, k2 = i, ug = 0, fondo = (gz++ % 2) ? C.BANDA : null;
+        while(k2 < D.f.length && D.f[k2].GRUPO === g){ var q = Number(D.f[k2].REQ); if(isFinite(q)) ug += q; k2++; }
+        for(var x = i; x < k2; x++){
+          var fi = D.f[x], pr = x > i ? D.f[x-1] : null, mE = pr && pr.ESTILO === fi.ESTILO, mO = mE && pr.OP === fi.OP;
+          var rr = h.getRow(f), vals = [];
+          cols.forEach(function(cc, jj){
+            var v = valor(cc, fi[cc[0]]);
+            if((cc[0] === 'GRUPO' && x > i) || (cc[0] === 'ESTILO' && mE) || (cc[0] === 'OP' && mO)) v = null;
+            var ce = rr.getCell(jj+1); ce.value = v; ce.numFmt = fmt(cc, v);
+            ce.font = {name:'Calibri', size:11, bold:(cc[0] === 'GRUPO' || cc[0] === 'ESTILO' || cc[0] === 'OP'), color:{argb:cc[0] === 'GRUPO' ? C.SALO : C.TXT}};
+            ce.alignment = {vertical:'middle', horizontal:(typeof v === 'number' || v instanceof Date) ? 'right' : 'left'};
+            if(fondo) ce.fill = {type:'pattern', pattern:'solid', fgColor:{argb:fondo}};
+            ce.border = {bottom:{style:'hair', color:{argb:C.BORDE}}};
+            vals.push(v);
+          });
+          rr.outlineLevel = 1; paraAncho.push(vals); f++;
+        }
+        if(k2 - i > 1){
+          var rt = h.getRow(f);
+          for(var j2 = 0; j2 < nc; j2++){ var ct = rt.getCell(j2+1);
+            ct.fill = {type:'pattern', pattern:'solid', fgColor:{argb:C.TOT}}; ct.border = {bottom:{style:'hair', color:{argb:C.BORDE}}};
+            ct.font = {name:'Calibri', size:10, bold:true, color:{argb:C.SALO}}; }
+          rt.getCell(1).value = 'Total ' + (g || '—');
+          if(iReq >= 0) celdaNum(rt, iReq, ug, true, C.SALO);
+          rt.outlineLevel = 1; f++;
+        }
+        i = k2;
+      }
+    });
+    var rg = h.getRow(f);
+    for(var j3 = 0; j3 < nc; j3++){ var cg = rg.getCell(j3+1); cg.border = {top:{style:'medium', color:{argb:C.SALO}}}; cg.font = {name:'Calibri', size:11, bold:true, color:{argb:C.PET}}; }
+    rg.getCell(1).value = 'Total general · ' + nfmt(filas.length) + (filas.length === 1 ? ' línea' : ' líneas');
+    if(iReq >= 0) celdaNum(rg, iReq, total, true, C.PET);
+    f += 2;
+    h.mergeCells(f, 1, f, nc); var cp = h.getCell(f, 1);
+    cp.value = 'Generado el ' + hoyTxt + ' desde ' + (document.title || '').replace(/^LIVES\s*·\s*/, '') + ' · ' + nfmt(filas.length) + ' línea(s)';
+    cp.font = {name:'Calibri', size:9, italic:true, color:{argb:C.GRIS}};
+    h.views = [{state:'frozen', xSplit:0, ySplit:fEnc}];
+    anchos(h, tits, paraAncho);
+    if(h.getColumn(1).width < 26) h.getColumn(1).width = 26;
+    /* hoja 2: Detalle (lista plana, como antes) */
+    var hd = wb.addWorksheet('Detalle', {pageSetup:{orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0}});
+    var nd = def.cols.length, fd = cabecera(wb, hd, nd, titulo + ' — Detalle');
+    encab(hd, fd, def.cols.map(function(c){ return c[1]; }));
+    var planas = ordenar(filtrar()), pAncho = [];
+    planas.forEach(function(fi, n){
+      var rr = hd.getRow(fd + 1 + n), vals = [];
+      def.cols.forEach(function(cc, jj){
+        var v = valor(cc, fi[cc[0]]), ce = rr.getCell(jj+1);
+        ce.value = v; ce.numFmt = fmt(cc, v); ce.font = {name:'Calibri', size:11, color:{argb:C.TXT}};
+        ce.alignment = {vertical:'middle', horizontal:(typeof v === 'number' || v instanceof Date) ? 'right' : 'left'};
+        if(n % 2 === 1) ce.fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FFF1F6F4'}};
+        ce.border = {bottom:{style:'hair', color:{argb:C.BORDE}}};
+        vals.push(v);
+      });
+      pAncho.push(vals);
+    });
+    hd.views = [{state:'frozen', xSplit:0, ySplit:fd}];
+    hd.autoFilter = {from:{row:fd, column:1}, to:{row:fd + Math.max(planas.length, 1), column:nd}};
+    hd.mergeCells(fd + planas.length + 2, 1, fd + planas.length + 2, nd);
+    var cp2 = hd.getCell(fd + planas.length + 2, 1);
+    cp2.value = 'Generado el ' + hoyTxt + ' desde ' + (document.title || '').replace(/^LIVES\s*·\s*/, '') + ' · ' + nfmt(planas.length) + ' fila(s)';
+    cp2.font = {name:'Calibri', size:9, italic:true, color:{argb:C.GRIS}};
+    anchos(hd, def.cols.map(function(c){ return c[1]; }), pAncho);
+    return wb.xlsx.writeBuffer().then(function(buf){
+      var blob = new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'Programa_' + def.etq + '_' + (e ? e.fechaPrograma : hoyISO()) + '.xlsx';
+      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    });
+  });
+}
+
 function descargar(){
+  var def = DEF[TIPO], filas = ordenar(filtrar());
+  if(!filas.length) return;
+  var PV = pivotParams();
+  if(PV && window.Promise){
+    var b = document.getElementById('btnExcel'), t0 = b.textContent; b.disabled = true; b.textContent = 'Preparando…';
+    descargarPivot(filas, PV).then(function(){ b.disabled = false; b.textContent = t0; },
+      function(){ b.disabled = false; b.textContent = t0; descargarPlano(); });
+    return;
+  }
+  descargarPlano();
+}
+function descargarPlano(){
   var def = DEF[TIPO], filas = ordenar(filtrar());
   if(!filas.length) return;
   var aoa = [def.cols.map(function(c){ return c[1]; })];

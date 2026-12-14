@@ -35,6 +35,7 @@ Calidad Manufactura registra aquí sus auditorías. Además, este repo mantiene 
   - El programa anterior queda guardado.
 - `programas/index.html` — **consulta** "Programas de Costura y Acabados". Tiene Excel.
   - Menú Calidad / Corte (14/12/2026, pedido de Christian; Abastecimiento lo pidió Luisa de PCP): al entrar, dos tarjetas. **Calidad** = Costura y Acabados como siempre (auditoras). **Corte** = vista «Abastecimiento», que reemplaza la tabla dinámica «PROGRAMA DE ABASTECIMIENTO» del Excel de PCP: sale del mismo programa de COSTURA que ya se publica (pestaña DESTINO), por fecha de INICIO › grupo › estilo › OP › color › orden de corte › taller, en cuadritos por día (Hoy y Mañana marcados) o en tabla (lo repetido de la fila de arriba en gris, como la dinámica). Sale todo (decisión de Luisa): INICIO «ok» = «Abastecido», al final; fecha de relleno de la macro (año 1900 o más de 180 días antes de la fecha del programa, ej. los días seguidos de enero 2026) o vacía = «Sin fecha aún». Filtro de estado. Interruptores `PRG-CAL` (#mCal) y `PRG-COR` (#mCor); si a la persona solo le queda una tarjeta, entra directo. `?area=calidad|corte` entra directo. «← Menú» fija abajo a la izquierda.
+  - Pestaña «Alertas» del área Corte (Pg01, 14/12/2026, pedido de Christian para Luisa): cada publicación del programa de COSTURA se compara con la anterior y aquí se listan las diferencias, como el historial de Alertas LIVES (fecha y hora, quién publicó, pastilla verde/ámbar/roja, grupo, estilo, OP, color, taller, qué cambió, antes → ahora; filtros por tipo, taller, cliente, fechas y estilo; regla 500; Excel). Tipos: línea nueva, línea quitada, cambio de taller, cambio de fecha de inicio, abastecido (pasó a «ok»), cambio de orden de corte, cambio de cantidad. Interruptor `PRG-ALE` (#tabALERT). Lee `publico_programas_cambios`.
   - La carga de Costura guarda además ORDEN DE CORTE (columna `ORDEN_CORTE`, opcional) desde el 14/12/2026; lo publicado antes no la tiene.
 
 ## Base de datos (Supabase lives-datos)
@@ -57,6 +58,7 @@ Calidad Manufactura registra aquí sus auditorías. Además, este repo mantiene 
 - Programas:
   - `prog_validar_ops` y `prog_publicar` escriben en `programas_filas`, `programas_filas_ant`, `programas_cols`, `programas_publicaciones` y `sync_estado`.
   - Las consultas leen las vistas `publico_programas` y `publico_programas_estado`.
+  - Alertas de cambios (Pg01): `prog_publicar` llama a `prog_cambios_comparar_` (solo COSTURA, antes de reemplazar, con captura de error: nunca frena la publicación) que compara por OP + color (+ n.º de aparición) y escribe `programas_cambios` (RLS sin políticas; se lee por la vista `publico_programas_cambios`). Normalizadores `prog_cmb_ini_` (OK / fecha / SIN = vacío o fecha de relleno: año <2000 o más de 180 días atrás), `prog_cmb_oc_`, `prog_cmb_num_`. Punto de partida en `programas_ajustes.cambios_desde`: la primera publicación posterior es la base. La orden de corte solo se compara si la publicación anterior ya la traía.
 - Este repo no usa Storage.
 
 ## Quién la usa
@@ -65,7 +67,7 @@ Según las entradas por el portal de los últimos 30 días al 21/10/2026: 13 per
 ## Quién puede guardar
 - Catálogos y carga de OPs: solo el área de Datos e IA (`es_superusuario()` en la base).
 - Carga de partidas: la función sigue libre mientras se prueba, pero desde el 13/11/2026 solo la carga Claude a pedido de Christian (nadie más la subía). En SQL Server, Sistemas exige usuario.
-- Publicar programas: lo decide la función de permiso `prog_puede_subir`, con la tabla `permisos`.
+- Publicar programas: lo decide la función de permiso `prog_puede_subir`, con la tabla `permisos`. Publican Luz Rayme (lrayme) y, desde el 14/12/2026, Luisa Matute (lmatute, PCP).
 - Registrar auditorías: la OP tiene que existir en la base y la auditora tiene que estar en el catálogo de personal.
 - A Sistemas: `prog_puede_subir` y `es_superusuario` son las piezas que reemplazan con su seguridad, junto con su control de roles (ver o registrar).
 

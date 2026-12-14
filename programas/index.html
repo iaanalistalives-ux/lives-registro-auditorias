@@ -869,6 +869,11 @@ td.ab-sin{color:var(--taupe);font-weight:700}
       <button data-q="semana">Esta semana</button>
       <button data-q="prox">Próximos 7 días</button>
     </div>
+    <div class="seg" id="segDef" style="display:none">
+      <button data-d="" class="active">Todos</button>
+      <button data-d="CON">Con taller</button>
+      <button data-d="DEF">Por definir</button>
+    </div>
     <div class="seg segvista">
       <button id="vTarj" class="active">Tarjetas</button>
       <button id="vTabla">Tabla</button>
@@ -1330,6 +1335,7 @@ function filtrar(){
   var t = document.getElementById('fTaller').value;
   var c = document.getElementById('fCliente').value;
   var est = (TIPO === 'ABAST') ? document.getElementById('fEstado').value : '';
+  var dfn = (TIPO === 'ABAST') ? TALLER_DEF : '';
   var tal = (TIPO === 'ALERT') ? document.getElementById('fTipoAl').value : '';
   var campo = document.getElementById('fCampoFecha').value;
   var d1 = document.getElementById('fDesde').value;
@@ -1339,6 +1345,7 @@ function filtrar(){
     if(t && f[def.colTaller] !== t) return false;
     if(c && f.CLIENTE !== c) return false;
     if(est && f.ABAST_EST !== est) return false;
+    if(dfn && (dfn === 'DEF') !== porDefinir(f)) return false;
     if(tal && f.TIPO !== tal) return false;
     if(d1 || d2){
       var campos = (campo === '__SAL__' && def.combo) ? def.combo : [campo];
@@ -1451,6 +1458,9 @@ function render(){
   ['fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ if(document.getElementById(id).value) act++; });
   document.getElementById('fbtn').textContent = 'Filtros' + (act ? ' (' + act + ')' : '');
 
+  Array.prototype.forEach.call(document.querySelectorAll('#segDef button'), function(b){
+    b.classList.toggle('active', b.getAttribute('data-d') === TALLER_DEF);
+  });
   Array.prototype.forEach.call(document.querySelectorAll('.quick button'), function(b){
     b.classList.toggle('on', b.getAttribute('data-q') === QUICK);
   });
@@ -1757,11 +1767,18 @@ function cambiarVista(v){
 }
 document.getElementById('vTarj').addEventListener('click', function(){ cambiarVista('cards'); });
 document.getElementById('vTabla').addEventListener('click', function(){ cambiarVista('tabla'); });
+/* 14/12/2026 (pedido de Christian): interruptor Todos / Con taller / Por definir en Abastecimiento.
+   «Por definir» = taller que dice POR DEFINIR o vacío. */
+var TALLER_DEF = '';
+function porDefinir(f){ var t = String(f.TALLER || '').trim().toUpperCase(); return !t || t === 'POR DEFINIR'; }
+Array.prototype.forEach.call(document.querySelectorAll('#segDef button'), function(b){
+  b.addEventListener('click', function(){ TALLER_DEF = b.getAttribute('data-d'); VISIBLES = porPagina(); render(); });
+});
 document.getElementById('fbtn').addEventListener('click', function(){
   document.getElementById('fpanel').classList.toggle('open');
 });
 document.getElementById('btnLimpiar').addEventListener('click', function(){
-  ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; });
+  ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
   ORDEN = {col:null, asc:true};
   QUICK = ''; VISIBLES = porPagina();
   render();
@@ -1800,6 +1817,7 @@ function ajustarControles(){
   document.getElementById('tabABAST').classList.toggle('active', TIPO === 'ABAST');
   document.getElementById('tabALERT').classList.toggle('active', al);
   document.getElementById('fEstado').classList.toggle('hide', TIPO !== 'ABAST');
+  document.getElementById('segDef').style.display = (TIPO === 'ABAST') ? '' : 'none';
   document.getElementById('fTipoAl').classList.toggle('hide', !al);
   document.getElementById('labFecha').style.display = corte ? 'none' : '';
   document.getElementById('fCampoFecha').style.display = corte ? 'none' : '';
@@ -1810,7 +1828,7 @@ function ajustarControles(){
 function cambiarCorte(t){
   if(TIPO === t) return;
   TIPO = t; TIPO_COR = t;
-  ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; });
+  ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
   ORDEN = {col:null, asc:true}; QUICK = ''; VISIBLES = porPagina();
   ajustarControles();
   if(t === 'ABAST' && DATA.DESTINO) DATA.ABAST = derivarAbast(DATA.DESTINO);
@@ -1833,7 +1851,7 @@ function entrar(area){
   document.getElementById('pMenu').hidden = true;
   document.getElementById('btnMenu').hidden = false;
   var corte = (area === 'corte');
-  ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; });
+  ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
   QUICK = ''; ORDEN = {col:null, asc:true}; VISIBLES = porPagina();
   var t = corte ? TIPO_COR : TIPO_CAL;
   TIPO = t;

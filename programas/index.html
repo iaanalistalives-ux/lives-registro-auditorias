@@ -881,7 +881,7 @@ tr.nd td{border-top:2px solid var(--warm)}
 td.ab-ok{color:var(--slate);font-weight:700}
 /* 14/12/2026 · Abastecimiento en tabla como tabla dinámica (pedido de Christian) */
 table.pv td{border-bottom:none}
-table.pv tr.pv-dia td{background:var(--warm-light);padding:9px 12px;cursor:pointer;user-select:none}
+table.pv tr.pv-dia td{background:#E3EFEA;padding:10px 12px;cursor:pointer;user-select:none;box-shadow:inset 4px 0 0 var(--sage);border-bottom:1px solid #C9DDD5!important}
 table.pv tr.pv-sp td{height:10px;padding:0;border:none!important;background:transparent!important}
 table.pv tr.pv-dia td .d{font-size:14px;font-weight:700;color:#1f2d2a;margin-right:10px}
 table.pv tr.pv-dia td .fl{display:inline-block;width:18px;color:var(--sage);font-size:15px;line-height:1}
@@ -894,22 +894,18 @@ table.pv tr.pv-dia.ok td .d{color:var(--slate)}
 table.pv tr.pv-dia.sin td .d{color:var(--taupe)}
 table.pv tr.pv-dia.pasado td .d{color:var(--stone)}
 table.pv tr.pv-dia:hover td{filter:brightness(.98)}
-table.pv tr.pv-f td{padding:7px 8px}
+table.pv tr.pv-f td{padding:7px 8px;border-bottom:1px solid #E6EEEB}
+table.pv tr.pv-f.z td,table.pv tr.pv-st.z td{background:#F5F9F7}
 table.pv tr.pv-f.ng td{border-top:1px solid var(--warm)}
 table.pv tr.pv-f.ng:first-of-type td{border-top:none}
 table.pv tr.pv-dia + tr.pv-f td{border-top:none}
 table.pv td.pv-g{font-weight:700;color:var(--sage-dark)}
 table.pv td.pv-e,table.pv td.pv-o{font-weight:700;color:#333}
 table.pv td.num{font-weight:700}
-table.pv tr.pv-st td{padding:4px 8px 8px;font-size:11.5px;color:var(--stone);font-style:italic}
-table.pv tr.pv-st td.num{font-style:normal;color:var(--sage);border-top:1px dashed var(--warm)}
-table.pv tr.pv-f:hover td{background:var(--warm-light)}
-html[data-tema="oscuro"] table.pv tr.pv-dia td{background:#16332D!important}
-html[data-tema="oscuro"] table.pv tr.pv-dia td .d{color:#E3ECE9}
-html[data-tema="oscuro"] table.pv tr.pv-dia.hoy td{background:#3A2E14!important}
-html[data-tema="oscuro"] table.pv td.pv-e,html[data-tema="oscuro"] table.pv td.pv-o{color:#E3ECE9}
-html[data-tema="oscuro"] table.pv td.pv-g{color:#3CC495}
-html[data-tema="oscuro"] table.pv tr.pv-f:hover td{background:#16332D}
+table.pv tr.pv-st td{padding:5px 8px;font-size:11.5px;color:var(--sage-dark);font-weight:700;background:#EAF3EF;border-bottom:1px solid #D5E5DE}
+table.pv tr.pv-st.z td{background:#E4EFEA}
+table.pv tr.pv-st td.num{color:var(--sage)}
+table.pv tr.pv-f:hover td{background:#E8F2EE}
 /* pestaña Alertas (Pg01): pastillas como el historial de Alertas LIVES */
 .pa{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:3px 10px;white-space:nowrap}
 .pa.v{background:#DDF3EA;color:#0B6B4F}
@@ -1706,14 +1702,14 @@ function pintarPivotAbast(filas, cont){
          '<span class="m">' + nfmt(D.f.length) + (D.f.length === 1 ? ' línea' : ' líneas') + '</span>' +
          '<span class="tu">' + nfmt(D.u) + ' und.</span></td></tr>';
     if(pleg) return;
-    var i = 0;
+    var i = 0, gz = 0;
     while(i < D.f.length){
-      var g = D.f[i].GRUPO, j = i, ug = 0;
+      var g = D.f[i].GRUPO, j = i, ug = 0, zc = (gz++ % 2) ? ' z' : '';
       while(j < D.f.length && D.f[j].GRUPO === g){ var r = Number(D.f[j].REQ); if(isFinite(r)) ug += r; j++; }
       for(var x = i; x < j; x++){
         var f = D.f[x], p = x > i ? D.f[x-1] : null;
         var mismoE = p && p.ESTILO === f.ESTILO, mismoO = mismoE && p.OP === f.OP;
-        h += '<tr class="pv-f' + (x === i ? ' ng' : '') + '">';
+        h += '<tr class="pv-f' + zc + (x === i ? ' ng' : '') + '">';
         cols.forEach(function(c){
           var val = f[c[0]], cl = [];
           if(c[0] === 'GRUPO'){ cl.push('pv-g'); if(x > i) val = ''; }
@@ -1727,7 +1723,7 @@ function pintarPivotAbast(filas, cont){
         h += '</tr>';
       }
       if(j - i > 1){
-        h += '<tr class="pv-st">';
+        h += '<tr class="pv-st' + zc + '">';
         cols.forEach(function(c, n){
           if(c[0] === 'REQ') h += '<td class="num">' + nfmt(ug) + '</td>';
           else if(n === 0) h += '<td>Total ' + esc(g || '—') + '</td>';

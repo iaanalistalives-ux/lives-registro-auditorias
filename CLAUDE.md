@@ -34,6 +34,8 @@ Calidad Manufactura registra aquí sus auditorías. Además, este repo mantiene 
   - Acabados: archivo .xlsx, pestaña SERVICIOS.
   - El programa anterior queda guardado.
 - `programas/index.html` — **consulta** "Programas de Costura y Acabados". Tiene Excel.
+  - Menú Calidad / Corte (14/12/2026, pedido de Christian; Abastecimiento lo pidió Luisa de PCP): al entrar, dos tarjetas. **Calidad** = Costura y Acabados como siempre (auditoras). **Corte** = vista «Abastecimiento», que reemplaza la tabla dinámica «PROGRAMA DE ABASTECIMIENTO» del Excel de PCP: sale del mismo programa de COSTURA que ya se publica (pestaña DESTINO), por fecha de INICIO › grupo › estilo › OP › color › orden de corte › taller, en cuadritos por día (Hoy y Mañana marcados) o en tabla (lo repetido de la fila de arriba en gris, como la dinámica). Sale todo (decisión de Luisa): INICIO «ok» = «Abastecido», al final; fecha de relleno de la macro (año 1900 o más de 180 días antes de la fecha del programa, ej. los días seguidos de enero 2026) o vacía = «Sin fecha aún». Filtro de estado. Interruptores `PRG-CAL` (#mCal) y `PRG-COR` (#mCor); si a la persona solo le queda una tarjeta, entra directo. `?area=calidad|corte` entra directo. «← Menú» fija abajo a la izquierda.
+  - La carga de Costura guarda además ORDEN DE CORTE (columna `ORDEN_CORTE`, opcional) desde el 14/12/2026; lo publicado antes no la tiene.
 
 ## Base de datos (Supabase lives-datos)
 - Auditorías (`registro.html`):

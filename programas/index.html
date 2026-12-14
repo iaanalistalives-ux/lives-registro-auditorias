@@ -748,6 +748,66 @@ padding:8px 14px;cursor:pointer;border:1px solid var(--warm);background:#fff;col
   select{max-width:100%;flex:1;}
   .tblwrap{max-height:none;}
 }
+/* ===== 14/12/2026 · menú Calidad / Corte y vista Abastecimiento (pedido de Christian para Luisa, PCP) ===== */
+body.enMenu .bar,body.enMenu #chips,body.enMenu #cardTabla,body.enMenu #cards,body.enMenu details.help{display:none!important}
+#pMenu[hidden]{display:none!important}
+#pMenu>.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:30px 26px;margin:20px 0 8px;padding-left:8px;max-width:760px}
+#pMenu .tcard{--a:15,122,90;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:230px;padding:26px 26px 22px 30px;overflow:visible;border:1px solid #e3eae8;border-top:4px solid rgb(var(--a));border-radius:16px;background:linear-gradient(135deg,transparent 0 62%,rgba(14,59,54,.035) 62% 100%),#fff;box-shadow:-8px 0 0 -2px rgba(var(--a),.16),0 4px 14px rgba(14,59,54,.08);font-family:"Segoe UI",Roboto,sans-serif;text-align:left;cursor:pointer;transition:transform .15s,box-shadow .15s,background-color .15s}
+#pMenu .tcard:nth-child(2){--a:180,83,9}
+#pMenu .tcard:hover{transform:translateY(-3px);background:linear-gradient(135deg,transparent 0 62%,rgba(14,59,54,.035) 62% 100%),linear-gradient(rgba(var(--a),.1),rgba(var(--a),.1)),#fff;box-shadow:-8px 0 0 -2px rgba(var(--a),.45),0 12px 24px rgba(14,59,54,.14)}
+#pMenu .tcard:active{transform:scale(.98)}
+#pMenu .tcard:focus-visible{outline:2px solid rgb(var(--a));outline-offset:3px}
+#pMenu .tcard .n{margin:0 0 6px;font-size:20px;font-weight:700;line-height:1.3;color:#1f2d2a}
+#pMenu .tcard .s{margin:0;font-size:13px;line-height:1.4;color:#5f726c}
+#pMenu .lsmIco{width:42px;height:42px;flex:none;margin:0 0 18px -5px;fill:none;stroke:rgb(var(--a));stroke-width:3;stroke-linejoin:round}
+#pMenu .lsmPie{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:auto;padding-top:14px}
+#pMenu .lsmAcc{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:rgb(var(--a))}
+#pMenu .lsmAcc svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.4}
+#pMenu .lsmCir{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:rgba(var(--a),.12);color:rgb(var(--a))}
+#pMenu .lsmCir svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+#pMenu .espera{grid-column:1/-1;color:var(--stone);padding:30px 0}
+@media screen{html[data-tema="oscuro"] #pMenu .tcard{background:linear-gradient(135deg,transparent 0 62%,rgba(255,255,255,.03) 62% 100%),#112a25!important;border-color:rgb(var(--a)) #28463f #28463f!important}html[data-tema="oscuro"] #pMenu .tcard .n{color:#e3ece9!important}html[data-tema="oscuro"] #pMenu .tcard .s{color:#9bb1aa!important}html[data-tema="oscuro"] #pMenu .tcard:nth-child(1){--a:52,192,143}html[data-tema="oscuro"] #pMenu .tcard:nth-child(2){--a:240,150,80}}
+@media(max-width:760px){#pMenu>.grid{grid-template-columns:1fr;gap:18px;margin-top:8px;padding-left:0}#pMenu .tcard{min-height:0}}
+#btnMenu{position:fixed;left:12px;bottom:12px;z-index:40;margin:0;padding:8px 14px;border-radius:999px;font:700 13px Calibri,Arial,sans-serif;background:#fff;color:#0F7A5A;border:1px solid #C9D8D3;box-shadow:0 2px 10px rgba(14,59,54,.18);opacity:.92;cursor:pointer}
+#btnMenu:hover{opacity:1}
+#btnMenu[hidden]{display:none!important}
+html[data-tema="oscuro"] #btnMenu{background:#112A25!important;color:#3CC495!important;border-color:#28463F!important}
+@media print{#btnMenu,#pMenu{display:none!important}}
+/* cuadritos por día */
+.ab-dia{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:14px 0 2px;padding:8px 14px;
+background:var(--card);border-radius:10px;box-shadow:var(--sh);border-left:5px solid var(--sage)}
+.ab-dia:first-child{margin-top:0}
+.ab-dia .d{font-size:16px;font-weight:700;color:#333}
+.ab-dia .m{font-size:12.5px;color:var(--stone)}
+.ab-dia .tag{font-size:11px;font-weight:700;border-radius:20px;padding:2px 10px;background:var(--sage);color:#fff}
+.ab-dia.hoy{border-left-color:var(--tan);background:#FEF6E7}
+.ab-dia.hoy .tag{background:var(--taupe)}
+.ab-dia.pasado{border-left-color:var(--slate)}
+.ab-dia.pasado .d{color:var(--stone)}
+.ab-dia.sin{border-left-color:var(--taupe)}
+.ab-dia.ok{border-left-color:var(--slate)}
+.ab-dia.ok .tag{background:var(--slate)}
+.cards.on.ab{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ab-card{background:var(--card);border-radius:10px;box-shadow:var(--sh);padding:10px 12px;border-top:3px solid var(--sage);display:flex;flex-direction:column;gap:6px}
+.ab-card.ok{border-top-color:var(--slate);opacity:.85}
+.ab-card.sin{border-top-color:var(--taupe)}
+.ab-card .g{font-size:12px;color:var(--stone)}
+.ab-card .g b{color:#333}
+.ab-card .op{display:flex;align-items:flex-start;gap:8px}
+.ab-card .op .o{font-size:16px;font-weight:700;color:#333;line-height:1.2}
+.ab-card .op .o small{display:block;font-size:12.5px;font-weight:700;color:var(--sage-dark)}
+.ab-card .op .u{margin-left:auto;text-align:right;flex:none}
+.ab-card .op .u b{display:block;font-size:15px;color:var(--sage)}
+.ab-card .op .u span{font-size:9.5px;color:var(--stone);text-transform:uppercase;letter-spacing:.3px}
+.ab-card .r{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px;border-top:1px solid var(--warm-light);padding-top:6px}
+.ab-card .r .k{color:var(--stone);font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;padding-top:2px}
+.ab-card .r .v{font-weight:700;color:#333;word-break:break-word}
+.ab-card .est{align-self:flex-start;font-size:10.5px;font-weight:700;border-radius:20px;padding:2px 9px;background:var(--warm-light);color:var(--slate)}
+.ab-card.sin .est{background:#FEF6E7;color:var(--taupe)}
+td.rep{color:#A9B8B3}
+tr.nd td{border-top:2px solid var(--warm)}
+td.ab-ok{color:var(--slate);font-weight:700}
+td.ab-sin{color:var(--taupe);font-weight:700}
 </style>
 <style id="lsLimp2Css">/* lives-limpieza v2 · sin notas, veredictos ni paneles de título arriba */#verdict{display:none!important}</style>
 <style id="lsSinActCss">/* 12/10/2026: sin botón Actualizar propio; se usa el actualizar del portal */#btnRefresh{display:none!important}</style>
@@ -774,8 +834,17 @@ padding:8px 14px;cursor:pointer;border:1px solid var(--warm);background:#fff;col
     <button class="btn spacer" id="btnRefresh">Actualizar</button>
   </div>
 
+  <div id="pMenu" hidden><div class="grid">
+    <button class="tcard" type="button" id="mCal"><svg class="lsmIco" viewBox="0 0 42 42" aria-hidden="true"><path d="M21 4 7 9v10c0 9 6 15 14 19 8-4 14-10 14-19V9zM14 21l5 5 9-10"/></svg>
+      <span class="n">Calidad</span>
+      <span class="s">Programas de costura y acabados para programar las auditorías</span><span class="lsmPie" aria-hidden="true"><span class="lsmAcc">Abrir<svg viewBox="0 0 14 14"><path d="M1 7h11M8 3l4 4-4 4"/></svg></span><span class="lsmCir"><svg viewBox="0 0 14 14"><path d="M5 2.5 9.5 7 5 11.5"/></svg></span></span></button>
+    <button class="tcard" type="button" id="mCor"><svg class="lsmIco" viewBox="0 0 42 42" aria-hidden="true"><path d="M8 9h26v26H8zM8 17h26M16 5v8M26 5v8M14 24h5M23 24h5M14 30h5"/></svg>
+      <span class="n">Corte</span>
+      <span class="s">Programa de abastecimiento: qué entra a cada taller y cuándo</span><span class="lsmPie" aria-hidden="true"><span class="lsmAcc">Abrir<svg viewBox="0 0 14 14"><path d="M1 7h11M8 3l4 4-4 4"/></svg></span><span class="lsmCir"><svg viewBox="0 0 14 14"><path d="M5 2.5 9.5 7 5 11.5"/></svg></span></span></button>
+  </div></div>
+
   <div class="bar">
-    <div class="seg">
+    <div class="seg" id="segTipo">
       <button id="tabCOSTURA" class="active">Costura</button>
       <button id="tabACABADO">Acabados</button>
     </div>
@@ -795,7 +864,13 @@ padding:8px 14px;cursor:pointer;border:1px solid var(--warm);background:#fff;col
     <div class="fpanel" id="fpanel">
       <select id="fTaller"><option value="">Todos los talleres</option></select>
       <select id="fCliente"><option value="">Todos los clientes</option></select>
-      <span class="lab">Filtrar fechas por</span>
+      <select id="fEstado" class="hide">
+        <option value="">Todos los estados</option>
+        <option value="PEND">Con fecha de inicio</option>
+        <option value="SIN">Sin fecha aún</option>
+        <option value="OK">Abastecido (ok)</option>
+      </select>
+      <span class="lab" id="labFecha">Filtrar fechas por</span>
       <select id="fCampoFecha"></select>
       <input type="date" id="fDesde" title="Desde">
       <input type="date" id="fHasta" title="Hasta">
@@ -840,6 +915,7 @@ padding:8px 14px;cursor:pointer;border:1px solid var(--warm);background:#fff;col
     programar auditorías con esas fechas.</p>
   </details>
 
+  <button type="button" id="btnMenu" hidden>&#8592; Menú</button>
 </div>
 
 <script>
@@ -908,10 +984,51 @@ var DEF = {
       ['Destino', ['DESTINO']]
     ],
     resto: ['CUOT_DIA','AVIOS','AVIOS_PEND','OBSERVACION']
+  },
+  /* 14/12/2026: Abastecimiento (área Corte). No es un archivo aparte: sale del programa de COSTURA
+     que ya se publica (pestaña DESTINO), como la tabla dinámica «PROGRAMA DE ABASTECIMIENTO» del Excel
+     de PCP: por fecha de INICIO, grupo, estilo, OP, color, orden de corte y taller. */
+  ABAST: {
+    etq: 'abastecimiento',
+    colTaller: 'TALLER', labTaller: 'talleres',
+    cols: [
+      ['ABAST_INI','Inicio','f'], ['GRUPO','Grupo','t'], ['ESTILO','Estilo','t'],
+      ['OP','OP','t'], ['COLOR','Color','t'], ['ORDEN_CORTE','Orden de corte','t'],
+      ['TALLER','Taller','t'], ['REQ','Req.','n'], ['CLIENTE','Cliente','t'], ['RESPONSABLE','Responsable','t']
+    ],
+    fechas: [['ABAST_INI','Inicio de abastecimiento']],
+    combo: null,
+    ordenDef: 'ABAST_INI',
+    tarjeta: [], resto: []
   }
 };
+/* El área Corte lee el programa de costura */
+function SRC(t){ return t === 'ABAST' ? 'COSTURA' : t; }
+/* INICIO del programa de costura → estado del abastecimiento:
+   - «ok»: ya abastecido (sale igual, al final, decisión de Luisa).
+   - fecha real: programado ese día.
+   - sin fecha: la macro del Excel deja una fecha de relleno cuando aún no hay fecha
+     (año 1900 o días seguidos de enero de 2026, ~11 meses antes del programa). Se toma como
+     «sin fecha aún» toda fecha de más de 180 días antes de la fecha del programa, o vacía. */
+var AB_DIAS_RELLENO = 180;
+function derivarAbast(filas){
+  var ref = (ESTADO.COSTURA && ESTADO.COSTURA.fechaPrograma) || hoyISO();
+  return (filas || []).map(function(f){
+    var o = {}; for(var k in f) o[k] = f[k];
+    var v = String(f.INICIO_CORTE == null ? '' : f.INICIO_CORTE).trim();
+    if(/^ok$/i.test(v)){ o.ABAST_EST = 'OK'; o.ABAST_INI = 'Abastecido'; o.ABAST_ORD = '9'; }
+    else if(esFechaISO(v) && v.slice(0,4) >= '2000' && !(diasEntre(v, ref) > AB_DIAS_RELLENO)){
+      o.ABAST_EST = 'PEND'; o.ABAST_INI = v.slice(0,10); o.ABAST_ORD = v.slice(0,10);
+    }
+    else { o.ABAST_EST = 'SIN'; o.ABAST_INI = 'Sin fecha aún'; o.ABAST_ORD = '8'; }
+    var oc = String(f.ORDEN_CORTE == null ? '' : f.ORDEN_CORTE).trim();
+    if(/^[-\u2013\s]*$/.test(oc) || /^\(?en blanco\)?$/i.test(oc)) oc = '';
+    o.ORDEN_CORTE = oc;
+    return o;
+  });
+}
 
-var DATA = {COSTURA:null, ACABADO:null};
+var DATA = {COSTURA:null, ACABADO:null, ABAST:null};
 var ESTADO = {COSTURA:null, ACABADO:null};
 var TIPO = 'COSTURA';
 var ORDEN = {col:null, asc:true};
@@ -1042,6 +1159,9 @@ function conUnReintento(hacer){
 }
 
 function cargar(tipo, forzar){
+  if(tipo === 'ABAST'){
+    return cargar('COSTURA', forzar).then(function(d){ DATA.ABAST = derivarAbast(d); return DATA.ABAST; });
+  }
   if(DATA[tipo] && !forzar) return Promise.resolve(DATA[tipo]);
   if(CARGANDO[tipo]) return CARGANDO[tipo];
   CARGANDO[tipo] = conUnReintento(function(){ return leerSupabase(tipo); })
@@ -1061,10 +1181,11 @@ function arrancar(forzar){
   /* 1) si hay copia de la última visita, se muestra de inmediato */
   var hayLocal = false;
   if(!DATA[TIPO]){
-    var loc = leerLocal(TIPO);
+    var loc = leerLocal(SRC(TIPO));
     if(loc){
-      DATA[TIPO] = expandir(loc);
+      DATA[SRC(TIPO)] = expandir(loc);
       if(loc.estado) ESTADO = loc.estado;
+      if(TIPO === 'ABAST') DATA.ABAST = derivarAbast(DATA.COSTURA);
       SELLO = loc.sello || ''; FUENTE = 'local';
       construirFiltros(); render();
       hayLocal = true;
@@ -1130,6 +1251,7 @@ function filtrar(){
   var q = document.getElementById('q').value.trim().toUpperCase();
   var t = document.getElementById('fTaller').value;
   var c = document.getElementById('fCliente').value;
+  var est = (TIPO === 'ABAST') ? document.getElementById('fEstado').value : '';
   var campo = document.getElementById('fCampoFecha').value;
   var d1 = document.getElementById('fDesde').value;
   var d2 = document.getElementById('fHasta').value;
@@ -1137,6 +1259,7 @@ function filtrar(){
   return filas.filter(function(f){
     if(t && f[def.colTaller] !== t) return false;
     if(c && f.CLIENTE !== c) return false;
+    if(est && f.ABAST_EST !== est) return false;
     if(d1 || d2){
       var campos = (campo === '__SAL__' && def.combo) ? def.combo : [campo];
       var entra = false;
@@ -1161,6 +1284,25 @@ function ordenar(filas){
   var col = ORDEN.col || def.ordenDef;
   var tipoCol = 'f';
   def.cols.forEach(function(c){ if(c[0] === col) tipoCol = c[2]; });
+  if(TIPO === 'ABAST'){
+    /* como la tabla dinámica: fecha (sin fecha y abastecidos al final), grupo, estilo, OP, color */
+    var cl = (col === 'ABAST_INI') ? 'ABAST_ORD' : col, sg = ORDEN.asc ? 1 : -1;
+    var sigue = ['ABAST_ORD','GRUPO','ESTILO','OP','COLOR','TALLER'];
+    return filas.slice().sort(function(a, b){
+      var x = a[cl], y = b[cl];
+      var vx = (x === '' || x == null), vy = (y === '' || y == null);
+      if(vx !== vy) return vx ? 1 : -1;
+      if(!vx){
+        if(tipoCol === 'n'){ x = Number(x) || 0; y = Number(y) || 0; } else { x = String(x); y = String(y); }
+        if(x < y) return -sg; if(x > y) return sg;
+      }
+      for(var i = 0; i < sigue.length; i++){
+        var p = String(a[sigue[i]] == null ? '' : a[sigue[i]]), q = String(b[sigue[i]] == null ? '' : b[sigue[i]]);
+        if(p < q) return -1; if(p > q) return 1;
+      }
+      return 0;
+    });
+  }
   return filas.slice().sort(function(a, b){
     var x = a[col], y = b[col];
     var vx = (x === '' || x == null), vy = (y === '' || y == null);
@@ -1197,7 +1339,7 @@ function render(){
   var def = DEF[TIPO];
   document.getElementById('tira').className = 'tira' + (TIPO === 'ACABADO' ? ' aca' : '');
 
-  var e = ESTADO[TIPO], v = document.getElementById('verdict');
+  var e = ESTADO[SRC(TIPO)], v = document.getElementById('verdict');
   v.className = 'verdict';
   if(!e){
     document.getElementById('vt').textContent = 'No hay programa de ' + def.etq + ' publicado';
@@ -1223,7 +1365,7 @@ function render(){
 
   /* contador de filtros activos (para el botón de celular) */
   var act = 0;
-  ['fTaller','fCliente','fDesde','fHasta'].forEach(function(id){ if(document.getElementById(id).value) act++; });
+  ['fTaller','fCliente','fEstado','fDesde','fHasta'].forEach(function(id){ if(document.getElementById(id).value) act++; });
   document.getElementById('fbtn').textContent = 'Filtros' + (act ? ' (' + act + ')' : '');
 
   Array.prototype.forEach.call(document.querySelectorAll('.quick button'), function(b){
@@ -1240,13 +1382,15 @@ function render(){
   document.getElementById('chips').innerHTML =
     '<span class="chip">Filas <b>' + nfmt(filas.length) + '</b> de ' + nfmt(total) + '</span>' +
     '<span class="chip">OP <b>' + nfmt(Object.keys(ops).length) + '</b></span>' +
-    '<span class="chip">' + (TIPO === 'COSTURA' ? 'Talleres' : 'Proveedores') + ' <b>' + nfmt(Object.keys(tall).length) + '</b></span>' +
+    '<span class="chip">' + (TIPO === 'ACABADO' ? 'Proveedores' : 'Talleres') + ' <b>' + nfmt(Object.keys(tall).length) + '</b></span>' +
     '<span class="chip">Unidades <b>' + nfmt(und) + '</b></span>';
 
   var comoCards = esMovil() || VISTA === 'cards';
   document.getElementById('cardTabla').style.display = comoCards ? 'none' : '';
   document.getElementById('cards').classList.toggle('on', comoCards);
-  if(comoCards) pintarCards(filas); else pintarTabla(filas);
+  document.getElementById('cards').classList.toggle('ab', TIPO === 'ABAST');
+  if(comoCards){ if(TIPO === 'ABAST') pintarCardsAbast(filas); else pintarCards(filas); }
+  else pintarTabla(filas);
 }
 
 function pintarTabla(filas){
@@ -1263,16 +1407,30 @@ function pintarTabla(filas){
     h += '<th data-col="' + c[0] + '">' + c[1] + fl + '</th>';
   });
   h += '</tr></thead><tbody>';
+  /* Abastecimiento en su orden normal: como la tabla dinámica, lo repetido de la fila de arriba
+     (fecha, grupo, estilo, OP) sale en gris claro y cada día nuevo lleva una línea arriba */
+  var agrupa = (TIPO === 'ABAST' && (!ORDEN.col || ORDEN.col === 'ABAST_INI')), prev = null;
+  var cadena = ['ABAST_INI','GRUPO','ESTILO','OP'];
   filas.forEach(function(f){
-    h += '<tr>';
+    var nd = agrupa && prev && prev.ABAST_INI !== f.ABAST_INI;
+    h += '<tr' + (nd ? ' class="nd"' : '') + '>';
+    var igual = agrupa && !!prev;
     def.cols.forEach(function(c){
-      var val = f[c[0]];
+      var val = f[c[0]], cls = [];
       if(val === '' || val == null) val = '—';
       else if(c[2] === 'f') val = isoADMY(val);
       else if(c[2] === 'n') val = nfmt(val);
-      h += '<td' + (c[2] === 'n' ? ' class="num"' : '') + '>' + String(val) + '</td>';
+      if(c[2] === 'n') cls.push('num');
+      if(cadena.indexOf(c[0]) >= 0){
+        igual = igual && prev[c[0]] === f[c[0]];
+        if(igual) cls.push('rep');
+      }
+      if(c[0] === 'ABAST_INI' && f.ABAST_EST === 'OK') cls.push('ab-ok');
+      if(c[0] === 'ABAST_INI' && f.ABAST_EST === 'SIN') cls.push('ab-sin');
+      h += '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + String(val) + '</td>';
     });
     h += '</tr>';
+    prev = f;
   });
   cont.innerHTML = h + '</tbody></table>';
 
@@ -1345,6 +1503,58 @@ function pintarCards(filas){
   if(bm) bm.addEventListener('click', function(){ VISIBLES += porPagina(); render(); });
 }
 
+/* ---------- Abastecimiento: cuadritos por día ---------- */
+var DSEM = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function pintarCardsAbast(filas){
+  var cont = document.getElementById('cards');
+  document.getElementById('tblwrap').innerHTML = '';
+  if(!filas.length){
+    cont.innerHTML = '<div class="vacio">No hay filas con esos filtros. Prueba quitando alguno o usa Limpiar.</div>';
+    return;
+  }
+  /* totales por día con todas las filas filtradas (no solo las visibles) */
+  var tot = {};
+  filas.forEach(function(f){
+    var k = f.ABAST_INI, t = tot[k] || (tot[k] = {n:0, u:0});
+    t.n++; var r = Number(f.REQ); if(isFinite(r)) t.u += r;
+  });
+  var hoy = hoyISO(), man = sumarDias(hoy, 1), lote = filas.slice(0, VISIBLES), h = '', dia = null;
+  lote.forEach(function(f){
+    if(f.ABAST_INI !== dia){
+      dia = f.ABAST_INI;
+      var t = tot[dia], cls = 'ab-dia', tag = '', tit;
+      if(f.ABAST_EST === 'OK'){ cls += ' ok'; tit = 'Abastecido'; tag = 'ok'; }
+      else if(f.ABAST_EST === 'SIN'){ cls += ' sin'; tit = 'Sin fecha aún'; }
+      else {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dia), ds = new Date(Date.UTC(+m[1], +m[2]-1, +m[3])).getUTCDay();
+        tit = DSEM[ds] + ' ' + isoADMY(dia);
+        if(dia === hoy){ cls += ' hoy'; tag = 'Hoy'; }
+        else if(dia === man) tag = 'Mañana';
+        else if(dia < hoy) cls += ' pasado';
+      }
+      h += '<div class="' + cls + '"><span class="d">' + tit + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : '') +
+           '<span class="m">' + nfmt(t.n) + (t.n === 1 ? ' línea' : ' líneas') + ' · ' + nfmt(t.u) + ' unidades</span></div>';
+    }
+    var c2 = f.ABAST_EST === 'OK' ? ' ok' : (f.ABAST_EST === 'SIN' ? ' sin' : '');
+    h += '<div class="ab-card' + c2 + '">' +
+         '<div class="g"><b>' + esc(f.GRUPO || '—') + '</b> · Estilo ' + esc(f.ESTILO || '—') + '</div>' +
+         '<div class="op"><div class="o">OP ' + esc(f.OP || '—') + '<small>' + esc(f.COLOR || '—') + '</small></div>' +
+         '<div class="u"><b>' + nfmt(f.REQ || 0) + '</b><span>unidades</span></div></div>' +
+         '<div class="r"><div class="k">O. corte</div><div class="v">' + esc(f.ORDEN_CORTE || '—') + '</div>' +
+         '<div class="k">Taller</div><div class="v">' + esc(f.TALLER || '—') + '</div></div>' +
+         (f.ABAST_EST === 'OK' ? '<span class="est">Abastecido</span>' : (f.ABAST_EST === 'SIN' ? '<span class="est">Sin fecha aún</span>' : '')) +
+         '</div>';
+  });
+  if(filas.length > VISIBLES){
+    h += '<button class="btn vermas" id="btnMas">Ver ' + porPagina() + ' más (' +
+         nfmt(filas.length - VISIBLES) + ' restantes)</button>';
+  }
+  cont.innerHTML = h;
+  var bm = document.getElementById('btnMas');
+  if(bm) bm.addEventListener('click', function(){ VISIBLES += porPagina(); render(); });
+}
+
 /* ---------- descarga ---------- */
 function descargar(){
   var def = DEF[TIPO], filas = ordenar(filtrar());
@@ -1359,8 +1569,8 @@ function descargar(){
     }));
   });
   var wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), TIPO === 'COSTURA' ? 'Costura' : 'Acabados');
-  var e = ESTADO[TIPO];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), TIPO === 'COSTURA' ? 'Costura' : (TIPO === 'ABAST' ? 'Abastecimiento' : 'Acabados'));
+  var e = ESTADO[SRC(TIPO)];
   XLSX.writeFile(wb, 'Programa_' + def.etq + '_' + (e ? e.fechaPrograma : hoyISO()) + '.xlsx');
 }
 
@@ -1379,7 +1589,7 @@ function cambiarTipo(t){
 document.getElementById('tabCOSTURA').addEventListener('click', function(){ cambiarTipo('COSTURA'); });
 document.getElementById('tabACABADO').addEventListener('click', function(){ cambiarTipo('ACABADO'); });
 
-['q','fTaller','fCliente','fCampoFecha','fDesde','fHasta'].forEach(function(id){
+['q','fTaller','fCliente','fEstado','fCampoFecha','fDesde','fHasta'].forEach(function(id){
   var el = document.getElementById(id);
   function h(){
     if(id === 'fDesde' || id === 'fHasta') QUICK = '';
@@ -1406,7 +1616,7 @@ document.getElementById('fbtn').addEventListener('click', function(){
   document.getElementById('fpanel').classList.toggle('open');
 });
 document.getElementById('btnLimpiar').addEventListener('click', function(){
-  ['q','fTaller','fCliente','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; });
+  ['q','fTaller','fCliente','fEstado','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; });
   ORDEN = {col:null, asc:true};
   QUICK = ''; VISIBLES = porPagina();
   render();
@@ -1424,6 +1634,67 @@ window.addEventListener('resize', function(){
   var ahora = esMovil();
   if(ahora !== anchoPrev){ anchoPrev = ahora; VISIBLES = porPagina(); if(DATA[TIPO]) render(); }
 });
+
+/* ---------- menú de entrada: Calidad o Corte (14/12/2026, pedido de Christian) ----------
+   Calidad = Costura y Acabados (lo de siempre, para las auditoras). Corte = Abastecimiento.
+   Cada tarjeta tiene su interruptor por persona (PRG-CAL, PRG-COR en el Administrador de usuarios):
+   si a la persona solo le queda una, entra directo sin ver el menú. ?area=calidad|corte entra directo. */
+var AREA = '', TIPO_CAL = 'COSTURA';
+function mostrarMenu(){
+  AREA = '';
+  document.body.classList.add('enMenu');
+  document.getElementById('pMenu').hidden = false;
+  document.getElementById('btnMenu').hidden = true;
+  window.scrollTo(0, 0);
+}
+function entrar(area){
+  if(TIPO !== 'ABAST') TIPO_CAL = TIPO;
+  AREA = area;
+  document.body.classList.remove('enMenu');
+  document.getElementById('pMenu').hidden = true;
+  document.getElementById('btnMenu').hidden = false;
+  var corte = (area === 'corte');
+  document.getElementById('segTipo').style.display = corte ? 'none' : '';
+  document.getElementById('fEstado').classList.toggle('hide', !corte);
+  document.getElementById('labFecha').style.display = corte ? 'none' : '';
+  document.getElementById('fCampoFecha').style.display = corte ? 'none' : '';
+  ['q','fTaller','fCliente','fEstado','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; });
+  QUICK = ''; ORDEN = {col:null, asc:true}; VISIBLES = porPagina();
+  var t = corte ? 'ABAST' : TIPO_CAL;
+  TIPO = t;
+  document.getElementById('tabCOSTURA').classList.toggle('active', t === 'COSTURA');
+  document.getElementById('tabACABADO').classList.toggle('active', t === 'ACABADO');
+  if(t === 'ABAST' && DATA.COSTURA) DATA.ABAST = derivarAbast(DATA.COSTURA);
+  if(DATA[TIPO]){ construirFiltros(); render(); }
+  else arrancar(false);
+  window.scrollTo(0, 0);
+}
+document.getElementById('mCal').addEventListener('click', function(){ entrar('calidad'); });
+document.getElementById('mCor').addEventListener('click', function(){ entrar('corte'); });
+document.getElementById('btnMenu').addEventListener('click', mostrarMenu);
+(function(){
+  var a = ''; try{ a = (new URLSearchParams(location.search).get('area') || '').toLowerCase(); }catch(e){}
+  if(a === 'calidad' || a === 'corte'){ entrar(a); return; }
+  mostrarMenu();
+  /* Qué tarjetas tiene apagadas la persona (la misma consulta que hace el bloque de botones). */
+  var g = document.querySelector('#pMenu .grid'), cards = g.querySelectorAll('.tcard');
+  Array.prototype.forEach.call(cards, function(c){ c.style.visibility = 'hidden'; });
+  var listo = false;
+  function decidir(apagados){
+    if(listo) return; listo = true;
+    Array.prototype.forEach.call(cards, function(c){ c.style.visibility = ''; });
+    if(AREA) return;   /* ya entró */
+    var cal = apagados.indexOf('PRG-CAL') < 0, cor = apagados.indexOf('PRG-COR') < 0;
+    if(cal && !cor) entrar('calidad');
+    else if(cor && !cal) entrar('corte');
+  }
+  var datos = {}; try{ var q = new URLSearchParams(location.search).get('usuario'); if(q) datos.usuario = q; }catch(e){}
+  fetch(SB_URL + '/rest/v1/rpc/bot_api', {method:'POST', headers:{apikey:SB_KEY, 'Content-Type':'application/json'},
+        body:JSON.stringify({p_accion:'mis', p_datos:datos})})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(r){ decidir(r && r.ok && r.apagados ? r.apagados : []); })['catch'](function(){ decidir([]); });
+  setTimeout(function(){ decidir([]); }, 3000);   /* si la base tarda, se ven las dos */
+})();
 
 /* Sin sesión del portal no se pide nada: el bloque ya muestra "Abre esto desde el portal". */
 if(false){   /* v4: abre también sin sesión */
@@ -1803,7 +2074,7 @@ button.lsTemaBtn .lsTemaTxt{display:none;font-size:13px;font-weight:700}
   inicio();
 }catch(e){try{document.documentElement.classList.remove('lsTemaPrep');}catch(_){}}})();</script>
 <!-- ===== fin lives-tema v1 (final) ===== -->
-<script>window.LS_BOT={pagina:(function(){try{return window.parent!==window&&window.parent.location.host===location.host;}catch(e){return false;}})()?'':'PRG-VER',llave:'sb_publishable_1g-n6UT70EUlNAo8Lyc04w_jKR4LpXZ',botones:{"PRG-COS": "#tabCOSTURA", "PRG-ACA": "#tabACABADO", "PRG-XLS": "#btnExcel"}};</script>
+<script>window.LS_BOT={pagina:(function(){try{return window.parent!==window&&window.parent.location.host===location.host;}catch(e){return false;}})()?'':'PRG-VER',llave:'sb_publishable_1g-n6UT70EUlNAo8Lyc04w_jKR4LpXZ',botones:{"PRG-COS": "#tabCOSTURA", "PRG-ACA": "#tabACABADO", "PRG-XLS": "#btnExcel", "PRG-CAL": "#mCal", "PRG-COR": "#mCor"}};</script>
 <!-- ===== lives-botones v1 · 2026-12-02 · control de botones por persona (bot_api). La pantalla declara window.LS_BOT = {pagina, botones:{CODIGO:selector}}.
      Esconde lo apagado y anota el uso. Si la base no responde, todo se ve. No reemplaza los permisos de guardar. ===== -->
 <script id="lsBotJs">(function(){

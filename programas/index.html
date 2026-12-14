@@ -847,8 +847,8 @@ td.ab-sin{color:var(--taupe);font-weight:700}
       <span class="n">Calidad</span>
       <span class="s">Programas de costura y acabados para programar las auditorías</span><span class="lsmPie" aria-hidden="true"><span class="lsmAcc">Abrir<svg viewBox="0 0 14 14"><path d="M1 7h11M8 3l4 4-4 4"/></svg></span><span class="lsmCir"><svg viewBox="0 0 14 14"><path d="M5 2.5 9.5 7 5 11.5"/></svg></span></span></button>
     <button class="tcard" type="button" id="mCor"><svg class="lsmIco" viewBox="0 0 42 42" aria-hidden="true"><path d="M8 9h26v26H8zM8 17h26M16 5v8M26 5v8M14 24h5M23 24h5M14 30h5"/></svg>
-      <span class="n">Corte</span>
-      <span class="s">Programa de abastecimiento: qué entra a cada taller y cuándo</span><span class="lsmPie" aria-hidden="true"><span class="lsmAcc">Abrir<svg viewBox="0 0 14 14"><path d="M1 7h11M8 3l4 4-4 4"/></svg></span><span class="lsmCir"><svg viewBox="0 0 14 14"><path d="M5 2.5 9.5 7 5 11.5"/></svg></span></span></button>
+      <span class="n">Destino</span>
+      <span class="s">Programa de costura de PCP: abastecimiento a cada taller y alertas de cambios</span><span class="lsmPie" aria-hidden="true"><span class="lsmAcc">Abrir<svg viewBox="0 0 14 14"><path d="M1 7h11M8 3l4 4-4 4"/></svg></span><span class="lsmCir"><svg viewBox="0 0 14 14"><path d="M5 2.5 9.5 7 5 11.5"/></svg></span></span></button>
   </div></div>
 
   <div class="bar">
@@ -1073,7 +1073,7 @@ function leerAlertas(){
   });
 }
 /* El área Corte lee el programa de costura */
-function SRC(t){ return t === 'ABAST' ? 'COSTURA' : t; }
+function SRC(t){ return t === 'ABAST' ? 'DESTINO' : t; }   /* Destino lee el programa de costura que publica PCP (Luisa), aparte del de Calidad */
 /* INICIO del programa de costura → estado del abastecimiento:
    - «ok»: ya abastecido (sale igual, al final, decisión de Luisa).
    - fecha real: programado ese día.
@@ -1082,7 +1082,7 @@ function SRC(t){ return t === 'ABAST' ? 'COSTURA' : t; }
      «sin fecha aún» toda fecha de más de 180 días antes de la fecha del programa, o vacía. */
 var AB_DIAS_RELLENO = 180;
 function derivarAbast(filas){
-  var ref = (ESTADO.COSTURA && ESTADO.COSTURA.fechaPrograma) || hoyISO();
+  var ref = (ESTADO.DESTINO && ESTADO.DESTINO.fechaPrograma) || hoyISO();
   return (filas || []).map(function(f){
     var o = {}; for(var k in f) o[k] = f[k];
     var v = String(f.INICIO_CORTE == null ? '' : f.INICIO_CORTE).trim();
@@ -1098,7 +1098,7 @@ function derivarAbast(filas){
   });
 }
 
-var DATA = {COSTURA:null, ACABADO:null, ABAST:null, ALERT:null};
+var DATA = {COSTURA:null, ACABADO:null, DESTINO:null, ABAST:null, ALERT:null};
 var ESTADO = {COSTURA:null, ACABADO:null};
 var TIPO = 'COSTURA';
 var ORDEN = {col:null, asc:true};
@@ -1234,7 +1234,11 @@ function cargar(tipo, forzar){
     return conUnReintento(leerAlertas).then(function(d){ DATA.ALERT = d; return d; });
   }
   if(tipo === 'ABAST'){
-    return cargar('COSTURA', forzar).then(function(d){ DATA.ABAST = derivarAbast(d); return DATA.ABAST; });
+    return cargar('DESTINO', forzar)['catch'](function(err){
+      /* PCP todavía no publicó su programa: la vista queda vacía con su aviso, no es un error */
+      if(/no tiene el programa/.test(String(err && err.message))){ DATA.DESTINO = []; return []; }
+      throw err;
+    }).then(function(d){ DATA.ABAST = derivarAbast(d); return DATA.ABAST; });
   }
   if(DATA[tipo] && !forzar) return Promise.resolve(DATA[tipo]);
   if(CARGANDO[tipo]) return CARGANDO[tipo];
@@ -1259,7 +1263,7 @@ function arrancar(forzar){
     if(loc){
       DATA[SRC(TIPO)] = expandir(loc);
       if(loc.estado) ESTADO = loc.estado;
-      if(TIPO === 'ABAST') DATA.ABAST = derivarAbast(DATA.COSTURA);
+      if(TIPO === 'ABAST') DATA.ABAST = derivarAbast(DATA.DESTINO);
       SELLO = loc.sello || ''; FUENTE = 'local';
       construirFiltros(); render();
       hayLocal = true;
@@ -1487,6 +1491,10 @@ function render(){
 function pintarTabla(filas){
   var def = DEF[TIPO], cont = document.getElementById('tblwrap');
   document.getElementById('cards').innerHTML = '';
+  if(TIPO === 'ABAST' && !(DATA.ABAST || []).length){
+    cont.innerHTML = '<div class="vacio">Todavía no hay programa de costura publicado por PCP.</div>';
+    return;
+  }
   if(!filas.length){
     cont.innerHTML = '<div class="vacio">No hay filas con esos filtros. Prueba quitando alguno o usa Limpiar.</div>';
     return;
@@ -1642,6 +1650,10 @@ function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c
 function pintarCardsAbast(filas){
   var cont = document.getElementById('cards');
   document.getElementById('tblwrap').innerHTML = '';
+  if(!(DATA.ABAST || []).length){
+    cont.innerHTML = '<div class="vacio">Todavía no hay programa de costura publicado por PCP.</div>';
+    return;
+  }
   if(!filas.length){
     cont.innerHTML = '<div class="vacio">No hay filas con esos filtros. Prueba quitando alguno o usa Limpiar.</div>';
     return;
@@ -1793,7 +1805,7 @@ function cambiarCorte(t){
   ['q','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; });
   ORDEN = {col:null, asc:true}; QUICK = ''; VISIBLES = porPagina();
   ajustarControles();
-  if(t === 'ABAST' && DATA.COSTURA) DATA.ABAST = derivarAbast(DATA.COSTURA);
+  if(t === 'ABAST' && DATA.DESTINO) DATA.ABAST = derivarAbast(DATA.DESTINO);
   if(DATA[TIPO] && t !== 'ALERT'){ construirFiltros(); render(); }
   else arrancar(t === 'ALERT');
 }
@@ -1820,7 +1832,7 @@ function entrar(area){
   ajustarControles();
   document.getElementById('tabCOSTURA').classList.toggle('active', t === 'COSTURA');
   document.getElementById('tabACABADO').classList.toggle('active', t === 'ACABADO');
-  if(t === 'ABAST' && DATA.COSTURA) DATA.ABAST = derivarAbast(DATA.COSTURA);
+  if(t === 'ABAST' && DATA.DESTINO) DATA.ABAST = derivarAbast(DATA.DESTINO);
   if(DATA[TIPO] && t !== 'ALERT'){ construirFiltros(); render(); }
   else arrancar(t === 'ALERT');
   window.scrollTo(0, 0);
@@ -1830,6 +1842,7 @@ document.getElementById('mCor').addEventListener('click', function(){ entrar('co
 document.getElementById('btnMenu').addEventListener('click', mostrarMenu);
 (function(){
   var a = ''; try{ a = (new URLSearchParams(location.search).get('area') || '').toLowerCase(); }catch(e){}
+  if(a === 'destino') a = 'corte';
   if(a === 'calidad' || a === 'corte'){ entrar(a); return; }
   mostrarMenu();
   /* Qué tarjetas tiene apagadas la persona (la misma consulta que hace el bloque de botones). */

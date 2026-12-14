@@ -673,6 +673,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .opt .nm mark{background:#FEF3C7;padding:0 1px;border-radius:2px;}
   .opt .tag{font-size:10px;color:var(--stone);background:var(--wl);border:1px solid var(--warm);border-radius:10px;padding:1px 7px;white-space:nowrap;}
   .opt.sel .tag{background:#fff;}
+  .opt .opi{display:block;font-size:11px;color:var(--stone);margin-top:1px;line-height:1.3;}
   .opt.nuevo .nm{color:var(--tan);font-weight:700;}
   .fija{background:var(--wl);border-radius:10px;padding:9px 13px;margin-bottom:10px;border:1px dashed var(--warm);}
   .fija .t{font-size:11px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px;}
@@ -2251,22 +2252,34 @@ function cargarOpsFilas(){
 /* 24/09: la lista de OPs que aparece al escribir sale de la base de OPs completa,
    con su grupo y estilo al lado. Antes salía solo de lo digitado en la sesión y
    casi nunca mostraba nada. */
-var OPS_IDX=null, OPS_TAG={};
+var OPS_IDX=null, OPS_TAG={}, OPS_INFO={};
+function infoTexto(gs, es, ps, cs, q){
+  var c=cs.slice(0,4).join(', ')+(cs.length>4?(' y '+(cs.length-4)+' más'):'');
+  return [gs.join('/'), es.join('/'), ps.length?('PO '+ps.join('/')):'', c, q?(Math.round(q).toLocaleString('en-US')+' prendas'):''].filter(Boolean).join(' · ');
+}
 function indiceOps(){
   if(OPS_IDX) return OPS_IDX;
   if(!OPS_FILAS) return [];
   var m={}, out=[];
   OPS_FILAS.forEach(function(r){
     var op=U(r.op); if(!op) return;
-    if(!m[op]){ m[op]={texto:op, g:{}, e:{}, n:0}; out.push(m[op]); }
+    if(!m[op]){ m[op]={texto:op, g:{}, e:{}, p:{}, c:{}, n:0, q:0}; out.push(m[op]); }
     if(r.grupo) m[op].g[U(r.grupo)]=1;
     if(r.estilo) m[op].e[U(r.estilo)]=1;
+    var pn=String(r.po||'').match(/\d{5,}/); if(pn) m[op].p[pn[0]]=1;
+    if(r.color) m[op].c[U(r.color)]=1;
+    var pq=parseFloat(String(r.pedido==null?'':r.pedido).replace(/,/g,'')); if(isFinite(pq)) m[op].q+=pq;
     m[op].n++;
   });
-  OPS_TAG={};
+  OPS_TAG={}; OPS_INFO={};
   out.forEach(function(o){
     o.tag=Object.keys(o.g).join('/')+' · '+Object.keys(o.e).join('/')+(o.n>1?(' · '+o.n+' opciones'):'');
-    OPS_TAG[o.texto]=o.tag; delete o.g; delete o.e;
+    OPS_TAG[o.texto]=o.tag;
+    /* 14/12/2026 (Christian): grupo, PO y colores, como en la ficha, para
+       comparar de un vistazo; y el grupo sin guion para buscar por grupo. */
+    o.grupos=Object.keys(o.g).map(function(x){ return x.replace(/[^A-Z0-9]/g,''); });
+    OPS_INFO[o.texto]=infoTexto(Object.keys(o.g), Object.keys(o.e), Object.keys(o.p), Object.keys(o.c), o.q);
+    delete o.g; delete o.e; delete o.p; delete o.c;
   });
   out.sort(function(a,b){ return b.texto.localeCompare(a.texto,'es',{numeric:true}); });
   OPS_IDX=out;
@@ -4248,7 +4261,11 @@ function resolverOpFila(i){
     f.color=''; f.eCliente=''; f.codTela=cs[0].codTela; f.descTela=cs[0].descTela;
   }
   guardarHoja(); pintarHoja(); activarFila(i);
-  $('hjMsg').className='hint'; $('hjMsg').textContent = actual ? '' : ('Fila '+(i+1)+': la OP '+op+' tiene '+cs.length+' colores — elige el de esta auditoría.');
+  /* 14/12/2026 (Christian): una línea gris con grupo, PO y colores de la OP para
+     compararla con la ficha. No frena ni mueve el cursor. */
+  indiceOps();
+  var inf='Fila '+(i+1)+' · OP '+op+': '+(OPS_INFO[op]||'');
+  $('hjMsg').className='hint'; $('hjMsg').textContent = actual ? inf : (inf+' — elige el color de esta auditoría.');
   enfocarCelda(i, actual ? 'lote' : 'color');
 }
 function elegirComboFila(i, k){
@@ -4257,7 +4274,7 @@ function elegirComboFila(i, k){
   if(!c){ f.color=''; guardarHoja(); return; }
   ponerComboEnFila(f,c);
   guardarHoja(); pintarHoja(); activarFila(i);
-  $('hjMsg').className='hint'; $('hjMsg').textContent='';
+  $('hjMsg').className='hint'; $('hjMsg').textContent='Fila '+(i+1)+' · OP '+f.op+': '+(OPS_INFO[f.op]||'');
   enfocarCelda(i,'lote');
 }
 function totalFila(f){ return (f.defs||[]).reduce(function(a,d){ return a+(d.cantidad||0); },0); }
@@ -4481,7 +4498,8 @@ function sugerirEnCelda(inp){
   function buscar(){
     sgInp=inp;
     var q=U(inp.value);
-    var base = campo==='OP' ? indiceOps().map(function(o){ return o.texto; }) : (SUG[campo]||[]);
+    if(campo==='OP'){ buscarOp(q); return; }
+    var base = SUG[campo]||[];
     sgOpts=[];
     for(var i=0;i<base.length && sgOpts.length<12;i++){
       if(!q || base[i].indexOf(q)===0) sgOpts.push(base[i]);
@@ -4495,17 +4513,36 @@ function sugerirEnCelda(inp){
     sgSel=sgOpts.length?0:-1;
     pintarSug();
   }
+  /* 14/12/2026 (Christian): la OP se busca por número o por grupo (EFI-141 o
+     EFI141). Si la ficha trae la OP mal escrita, con el grupo salen sus OPs y
+     ella elige la que calza con el PO y los colores. */
+  function buscarOp(q){
+    var idx=indiceOps(), qg=q.replace(/[^A-Z0-9]/g,''), a=[], b=[];
+    if(q){
+      idx.forEach(function(o){
+        if(o.texto===q) return;
+        var porOp=o.texto.indexOf(q)===0;
+        var porGr=/[A-Z]/.test(qg) && o.grupos.some(function(g){ return g.indexOf(qg)===0; });
+        if(porOp || porGr) a.push(o.texto);
+        else if(o.texto.indexOf(q)>=0 || (/[A-Z]/.test(qg) && qg.length>=3 && o.grupos.some(function(g){ return g.indexOf(qg)>=0; }))) b.push(o.texto);
+      });
+    }
+    sgOpts=(a.length?a:b).slice(0,12);
+    sgSel=sgOpts.length?0:-1;
+    pintarSug();
+  }
   function pintarSug(){
     var d=$('hjSug');
     if(!sgOpts.length){ d.style.display='none'; return; }
     d.innerHTML=sgOpts.map(function(o,i){
-      var tg = campo==='OP' ? (OPS_TAG[o]||'') : '';
+      if(campo==='OP') return '<div class="opt'+(i===sgSel?' sel':'')+'" data-i="'+i+'">'+
+             '<span class="nm"><b>'+esc(o)+'</b><span class="opi">'+esc(OPS_INFO[o]||OPS_TAG[o]||'')+'</span></span></div>';
       return '<div class="opt'+(i===sgSel?' sel':'')+'" data-i="'+i+'">'+
-             '<span class="nm">'+esc(o)+'</span>'+(tg?('<span class="tag">'+esc(tg)+'</span>'):'')+'</div>';
+             '<span class="nm">'+esc(o)+'</span></div>';
     }).join('');
     var r=inp.getBoundingClientRect();
     d.style.left=r.left+'px'; d.style.top=(r.bottom+2)+'px';
-    d.style.width=Math.max(r.width, campo==='OP'?260:150)+'px';
+    d.style.width=Math.max(r.width, campo==='OP'?380:150)+'px';
     d.style.display='block'; d.classList.add('on');
     Array.prototype.forEach.call(d.querySelectorAll('.opt'),function(el){
       el.onmousedown=function(e){ e.preventDefault(); elegirSug(sgOpts[+el.dataset.i]); };

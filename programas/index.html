@@ -854,6 +854,28 @@ background:var(--card);border-radius:10px;box-shadow:var(--sh);border-left:5px s
 .ab-card .r .v{font-weight:700;color:#333;word-break:break-word}
 .ab-card .est{align-self:flex-start;font-size:10.5px;font-weight:700;border-radius:20px;padding:2px 9px;background:var(--warm-light);color:var(--slate)}
 .ab-card.sin .est{background:#FEF6E7;color:var(--taupe)}
+/* 14/12/2026 · tarjetas de Abastecimiento como la tabla dinámica: una por grupo */
+.ab-dia.pv{cursor:pointer;user-select:none;align-items:center}
+.ab-dia.pv .fl{color:var(--sage);font-size:15px;line-height:1;width:14px}
+.ab-dia.pv .tu{margin-left:auto;font-size:14px;font-weight:700;color:var(--sage)}
+.ab-gc{background:var(--card);border-radius:10px;box-shadow:var(--sh);border-top:3px solid var(--sage);padding:10px 12px 8px;display:flex;flex-direction:column}
+.ab-gc.ok{border-top-color:var(--slate);opacity:.85}
+.ab-gc.sin{border-top-color:var(--taupe)}
+.ab-gc .gh{display:flex;align-items:flex-start;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--warm)}
+.ab-gc .gh b{display:block;font-size:16px;color:var(--sage-dark);line-height:1.2}
+.ab-gc .gh small{display:block;font-size:11.5px;color:var(--stone);margin-top:2px}
+.ab-gc .gu{margin-left:auto;text-align:right;flex:none}
+.ab-gc .gu b{font-size:16px;color:var(--sage)}
+.ab-gc .gu span{font-size:9.5px;color:var(--stone);text-transform:uppercase;letter-spacing:.3px}
+.ab-gc .ge{font-size:10.5px;font-weight:700;color:var(--stone);text-transform:uppercase;letter-spacing:.4px;margin:8px 0 2px}
+.ab-gc .gl{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px dashed var(--warm-light)}
+.ab-gc .gl:last-child{border-bottom:none!important}
+.ab-gc .gl .o{font-size:13px;color:#333;line-height:1.3;min-width:0}
+.ab-gc .gl .o .c{font-weight:700;color:var(--sage-dark)}
+.ab-gc .gl .o small{display:block;font-size:11.5px;color:var(--stone)}
+.ab-gc .gl .n{margin-left:auto;font-size:14px;font-weight:700;color:#333;flex:none}
+html[data-tema="oscuro"] .ab-gc .gh b,html[data-tema="oscuro"] .ab-gc .gl .o .c{color:#3CC495}
+html[data-tema="oscuro"] .ab-gc .gl .o,html[data-tema="oscuro"] .ab-gc .gl .n{color:#E3ECE9}
 td.rep{color:#A9B8B3}
 tr.nd td{border-top:2px solid var(--warm)}
 td.ab-ok{color:var(--slate);font-weight:700}
@@ -1835,6 +1857,8 @@ function pintarTablaAlertas(filas, conFiltro){
 var DSEM = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function pintarCardsAbast(filas){
+  /* 14/12/2026 · tarjetas como la tabla dinámica (pedido de Christian): franja por día plegable
+     (misma que la tabla, PV_PLEGADO) y una tarjeta por grupo con estilo una sola vez y sus OP/colores */
   var cont = document.getElementById('cards');
   document.getElementById('tblwrap').innerHTML = '';
   if(!(DATA.ABAST || []).length){
@@ -1845,44 +1869,63 @@ function pintarCardsAbast(filas){
     cont.innerHTML = '<div class="vacio">No hay filas con esos filtros. Prueba quitando alguno o usa Limpiar.</div>';
     return;
   }
-  /* totales por día con todas las filas filtradas (no solo las visibles) */
-  var tot = {};
+  var dias = [], porDia = {};
   filas.forEach(function(f){
-    var k = f.ABAST_INI, t = tot[k] || (tot[k] = {n:0, u:0});
-    t.n++; var r = Number(f.REQ); if(isFinite(r)) t.u += r;
+    var k = f.ABAST_INI;
+    if(!porDia[k]){ porDia[k] = {f:[], u:0, est:f.ABAST_EST}; dias.push(k); }
+    porDia[k].f.push(f); var r = Number(f.REQ); if(isFinite(r)) porDia[k].u += r;
   });
-  var hoy = hoyISO(), man = sumarDias(hoy, 1), lote = filas.slice(0, VISIBLES), h = '', dia = null;
-  lote.forEach(function(f){
-    if(f.ABAST_INI !== dia){
-      dia = f.ABAST_INI;
-      var t = tot[dia], cls = 'ab-dia', tag = '', tit;
-      if(f.ABAST_EST === 'OK'){ cls += ' ok'; tit = 'Abastecido'; tag = 'ok'; }
-      else if(f.ABAST_EST === 'SIN'){ cls += ' sin'; tit = 'Sin fecha aún'; }
-      else {
-        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dia), ds = new Date(Date.UTC(+m[1], +m[2]-1, +m[3])).getUTCDay();
-        tit = DSEM[ds] + ' ' + isoADMY(dia);
-        if(dia === hoy){ cls += ' hoy'; tag = 'Hoy'; }
-        else if(dia === man) tag = 'Mañana';
-        else if(dia < hoy) cls += ' pasado';
-      }
-      h += '<div class="' + cls + '"><span class="d">' + tit + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : '') +
-           '<span class="m">' + nfmt(t.n) + (t.n === 1 ? ' línea' : ' líneas') + ' · ' + nfmt(t.u) + ' unidades</span></div>';
+  var hoy = hoyISO(), man = sumarDias(hoy, 1), h = '', vistas = 0, corto = false;
+  for(var di = 0; di < dias.length; di++){
+    var k = dias[di], D = porDia[k], cls = 'ab-dia pv', tag = '', tit;
+    if(vistas >= VISIBLES){ corto = true; break; }
+    if(D.est === 'OK'){ cls += ' ok'; tit = 'Abastecido'; tag = 'ok'; }
+    else if(D.est === 'SIN'){ cls += ' sin'; tit = 'Sin fecha aún'; }
+    else {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(k), ds = new Date(Date.UTC(+m[1], +m[2]-1, +m[3])).getUTCDay();
+      tit = DSEM[ds] + ' ' + isoADMY(k);
+      if(k === hoy){ cls += ' hoy'; tag = 'Hoy'; }
+      else if(k === man) tag = 'Mañana';
+      else if(k < hoy) cls += ' pasado';
     }
-    var c2 = f.ABAST_EST === 'OK' ? ' ok' : (f.ABAST_EST === 'SIN' ? ' sin' : '');
-    h += '<div class="ab-card' + c2 + '">' +
-         '<div class="g"><b>' + esc(f.GRUPO || '—') + '</b> · Estilo ' + esc(f.ESTILO || '—') + '</div>' +
-         '<div class="op"><div class="o">OP ' + esc(f.OP || '—') + '<small>' + esc(f.COLOR || '—') + '</small></div>' +
-         '<div class="u"><b>' + nfmt(f.REQ || 0) + '</b><span>unidades</span></div></div>' +
-         '<div class="r"><div class="k">O. corte</div><div class="v">' + esc(f.ORDEN_CORTE || '—') + '</div>' +
-         '<div class="k">Taller</div><div class="v">' + esc(f.TALLER || '—') + '</div></div>' +
-         (f.ABAST_EST === 'OK' ? '<span class="est">Abastecido</span>' : (f.ABAST_EST === 'SIN' ? '<span class="est">Sin fecha aún</span>' : '')) +
-         '</div>';
-  });
-  if(filas.length > VISIBLES){
-    h += '<button class="btn vermas" id="btnMas">Ver ' + porPagina() + ' más (' +
-         nfmt(filas.length - VISIBLES) + ' restantes)</button>';
+    var pleg = !!PV_PLEGADO[k];
+    h += '<div class="' + cls + '" data-dia="' + esc(k) + '"><span class="fl">' + (pleg ? '▸' : '▾') + '</span>' +
+         '<span class="d">' + esc(tit) + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : '') +
+         '<span class="m">' + nfmt(D.f.length) + (D.f.length === 1 ? ' línea' : ' líneas') + '</span>' +
+         '<span class="tu">' + nfmt(D.u) + ' und.</span></div>';
+    if(pleg) continue;
+    var i = 0;
+    while(i < D.f.length){
+      var g = D.f[i].GRUPO, j = i, ug = 0, cli = {};
+      while(j < D.f.length && D.f[j].GRUPO === g){
+        var r = Number(D.f[j].REQ); if(isFinite(r)) ug += r;
+        if(D.f[j].CLIENTE) cli[D.f[j].CLIENTE] = 1; j++;
+      }
+      var c2 = D.est === 'OK' ? ' ok' : (D.est === 'SIN' ? ' sin' : '');
+      h += '<div class="ab-gc' + c2 + '"><div class="gh"><div><b>' + esc(g || '—') + '</b>' +
+           '<small>' + esc(Object.keys(cli).join(' · ') || '—') + ' · ' + nfmt(j - i) + (j - i === 1 ? ' línea' : ' líneas') + '</small></div>' +
+           '<div class="gu"><b>' + nfmt(ug) + '</b><span>unidades</span></div></div>';
+      var est = null;
+      for(var x = i; x < j; x++){
+        var f = D.f[x];
+        if(f.ESTILO !== est){ est = f.ESTILO; h += '<div class="ge">Estilo ' + esc(est || '—') + '</div>'; }
+        h += '<div class="gl"><div class="o"><b>OP ' + esc(f.OP || '—') + '</b> <span class="c">' + esc(f.COLOR || '—') + '</span>' +
+             '<small>' + esc(f.TALLER || 'Sin taller') + (f.ORDEN_CORTE ? ' · O. corte ' + esc(f.ORDEN_CORTE) : '') + '</small></div>' +
+             '<div class="n">' + nfmt(f.REQ || 0) + '</div></div>';
+      }
+      h += '</div>';
+      vistas += j - i;
+      i = j;
+    }
+  }
+  if(corto || filas.length > vistas){
+    var resto = filas.length - vistas;
+    if(resto > 0) h += '<button class="btn vermas" id="btnMas">Ver más días (' + nfmt(resto) + ' líneas restantes)</button>';
   }
   cont.innerHTML = h;
+  Array.prototype.forEach.call(cont.querySelectorAll('.ab-dia.pv'), function(d){
+    d.addEventListener('click', function(){ var k = d.getAttribute('data-dia'); PV_PLEGADO[k] = !PV_PLEGADO[k]; render(); });
+  });
   var bm = document.getElementById('btnMas');
   if(bm) bm.addEventListener('click', function(){ VISIBLES += porPagina(); render(); });
 }

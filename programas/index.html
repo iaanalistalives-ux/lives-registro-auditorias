@@ -768,8 +768,9 @@ body.enMenu .bar,body.enMenu #chips,body.enMenu #cardTabla,body.enMenu #cards,bo
 #pMenu .espera{grid-column:1/-1;color:var(--stone);padding:30px 0}
 @media screen{html[data-tema="oscuro"] #pMenu .tcard{background:linear-gradient(135deg,transparent 0 62%,rgba(255,255,255,.03) 62% 100%),#112a25!important;border-color:rgb(var(--a)) #28463f #28463f!important}html[data-tema="oscuro"] #pMenu .tcard .n{color:#e3ece9!important}html[data-tema="oscuro"] #pMenu .tcard .s{color:#9bb1aa!important}html[data-tema="oscuro"] #pMenu .tcard:nth-child(1){--a:52,192,143}html[data-tema="oscuro"] #pMenu .tcard:nth-child(2){--a:240,150,80}}
 @media(max-width:760px){#pMenu>.grid{grid-template-columns:1fr;gap:18px;margin-top:8px;padding-left:0}#pMenu .tcard{min-height:0}}
-#btnMenu{position:fixed;left:12px;bottom:12px;z-index:40;margin:0;padding:8px 14px;border-radius:999px;font:700 13px Calibri,Arial,sans-serif;background:#fff;color:#0F7A5A;border:1px solid #C9D8D3;box-shadow:0 2px 10px rgba(14,59,54,.18);opacity:.92;cursor:pointer}
-#btnMenu:hover{opacity:1}
+/* 14/12/2026 (pedido de Christian): «← Menú» va arriba, al costado de las pestañas, para que no se confunda */
+#btnMenu{margin:0;padding:7px 12px;border-radius:8px;font:700 13px Calibri,Arial,sans-serif;background:#fff;color:#0F7A5A;border:1px solid #C9D8D3;cursor:pointer;white-space:nowrap}
+#btnMenu:hover{background:#EEF5F2}
 #btnMenu[hidden]{display:none!important}
 html[data-tema="oscuro"] #btnMenu{background:#112A25!important;color:#3CC495!important;border-color:#28463F!important}
 @media print{#btnMenu,#pMenu{display:none!important}}
@@ -852,6 +853,7 @@ td.ab-sin{color:var(--taupe);font-weight:700}
   </div></div>
 
   <div class="bar">
+    <button type="button" id="btnMenu" hidden>&#8592; Menú</button>
     <div class="seg" id="segCorte" style="display:none">
       <button id="tabABAST" class="active">Abastecimiento</button>
       <button id="tabALERT">Alertas</button>
@@ -936,8 +938,6 @@ td.ab-sin{color:var(--taupe);font-weight:700}
     tres días sin actualizarse, el aviso cambia de color: conviene confirmar con PCP antes de
     programar auditorías con esas fechas.</p>
   </details>
-
-  <button type="button" id="btnMenu" hidden>&#8592; Menú</button>
 </div>
 
 <script>

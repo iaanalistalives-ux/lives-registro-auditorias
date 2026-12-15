@@ -1000,7 +1000,7 @@ var NOMBRE={LINEAS:'Líneas de costura',SERVINSP:'Servicio de inspección',EMPAQ
 var TOL0={LINEAS:1,SERVINSP:1};
 /* mismos defectos frecuentes por tipo que registro.html */
 /* 11/12/2026: Líneas y Serv. Inspección con los defectos del formato FO 291 en su orden (manchas en sus 3 tipos más usados, más compostura); los demás, con el buscador */
-var FRECUENTES={"LINEAS":["CO17","CO02","CO02-3","DE03-3","AC32","CO28","CO13","AC23","CO01","CO01-2","CO03-4","DE02","AC34","CO14","CO34","NU04"],"SERVINSP":["CO17","CO02","CO02-3","DE03-3","AC32","CO28","CO13","AC23","CO01","CO01-2","CO03-4","DE02","AC34","CO14","CO34","NU03"],"EMPAQUE":["AC08","EM01","EM02","CO02-3","CO15-2","CO17","CO21","EM05","DE02","EM03-2","EM07","EM06","EM03-3","CO06"],"CLIENTE":["CO01-2","CO21","CO23","CO35","CO02-3","CO02","AC40","AC23","CO09-2","DE02","CO09","AC18","EM03-3","CO17"]};
+var FRECUENTES={"LINEAS":["CO17","CO02","CO02-3","AC32","CO28","CO13","AC23","CO01","CO01-2","CO03-4","DE02","AC34","CO14","CO34","NU04"],"SERVINSP":["CO17","CO02","CO02-3","AC32","CO28","CO13","AC23","CO01","CO01-2","CO03-4","DE02","AC34","CO14","CO34","NU03"],"EMPAQUE":["AC08","EM01","EM02","CO02-3","CO15-2","CO17","CO21","EM05","DE02","EM03-2","EM07","EM06","EM03-3","CO06"],"CLIENTE":["CO01-2","CO21","CO23","CO35","CO02-3","CO02","AC40","AC23","CO09-2","DE02","CO09","AC18","EM03-3","CO17"]};
 var BORR='lives_regmovil_borrador';
 
 function $(i){return document.getElementById(i);}
@@ -1061,7 +1061,7 @@ function cargarListas(){
     CAT.tallas=(r[4]||[]).map(function(c){return {cod:U(c.codigo),nombre:T(c.nombre)};}).filter(function(c){return c.cod;});
     CAT.linProd=(r[5]||[]).map(function(c){return {cod:U(c.codigo),nombre:T(c.nombre)};}).filter(function(c){return c.cod;});
     CAT.ck=(r[3]||[]).map(function(c){return {cod:U(c.codigo),nombre:T(c.nombre)};}).filter(function(c){return c.cod;});
-    CAT.def=r[0].filter(activo).filter(function(d){return T(d.cod)&&T(d.categoria_madre);}).map(function(d){
+    CAT.def=r[0].filter(activo).filter(function(d){return T(d.cod)&&T(d.categoria_madre)&&T(d.cod)!=='DE03-3';  /* 15/12/2026 (Christian): «Manchas otras» ya no se elige; sigue en el catálogo para Auditoría Final */}).map(function(d){
       var o={cod:T(d.cod),seccion:T(d.seccion),categoria:T(d.categoria_madre),subtipo:T(d.subtipo),nombre:nombreDef(d)};o.n=norm(o.nombre+' '+o.cod+' '+o.seccion);return o;});
     CAT.defCod={};CAT.def.forEach(function(d){CAT.defCod[d.cod]=d;});
     CAT.personal=r[1].filter(activo).map(function(p){return {nombre:U(p.nombre),rol:U(p.rol)};}).filter(function(p){return p.nombre;});
@@ -1726,7 +1726,7 @@ function buscarOpEdicion(){
    las filas de una hoja comparten el inicio del token = bloque de la inspectora).
    Empaque: una sola página en el orden del FO-234. Modificar (?editar=) sigue con el formulario de siempre.
    ===================================================================== */
-var HCOLS=[['HILOS SUELTOS',['CO17','CO17-2']],['MANCHAS',['CO02','CO02-3','DE03-3','AC25','AC25-3','CO02-5','CO02-2','AC33','AC25-2','CO02-6','CO02-4']],
+var HCOLS=[['HILOS SUELTOS',['CO17','CO17-2']],['MANCHAS',['CO02','CO02-3','AC25','AC25-3','CO02-5','CO02-2','AC33','AC25-2','CO02-6','CO02-4','CO02-7','AC25-4','AC25-5','AC25-6','AC25-7']],
   ['ADHESIVOS',['AC32']],['ETIQUETA DESGARRADA',['CO28']],['PICADO',['CO13']],['HUECOS',['AC23']],['PUNTADA SALTADA',['CO01']],
   ['PUNTADA RECORTADA',['CO01-2']],['COSTURA REVENTADA',['CO03-4']],['CONTAMINADO',['DE02']],['TONO PRENDA',['AC34']],['MARCA REPROCESO',['CO14']]];
 var HBORR='lives_reghoja_v1', HOJAS={}, hSel=null, hOcupado=false, hFaltas=false;

@@ -1393,7 +1393,8 @@ window.addEventListener('error', function(ev){
 
 /* Defectos más frecuentes por tipo, en orden, según el histórico 2025-2026.
    Solo definen qué sale como botón: el catálogo completo viene del Sheet. */
-var FRECUENTES = {"LINEAS": ["CO02", "CO01-2", "CO34", "AC23", "CO02-3", "CO01", "CO17", "DE03-3", "DE02", "AC32", "CO14", "AC27", "AC33", "CO13"], "SERVINSP": ["CO02", "CO02-3", "DE02", "AC32", "CO01-2", "DE03-3", "CO17", "AC23", "CO14", "CO01", "AC25", "AC16", "CO13", "CO28"], "EMPAQUE": ["AC08", "EM01", "EM02", "CO02-3", "CO15-2", "CO17", "CO21", "EM05", "DE02", "EM03-2", "EM07", "EM06", "EM03-3", "CO06"], "CLIENTE": ["CO01-2", "CO21", "CO23", "CO35", "CO02-3", "CO02", "AC40", "AC23", "CO09-2", "DE02", "CO09", "AC18", "EM03-3", "CO17"], "FINAL": ["AC17", "CO02", "AC31", "CO01-2", "CO02-3", "CO17-2", "AC18", "CO01", "AC01", "CO17", "AC20", "AC25", "AC19", "AC23"]};
+var DEF_QUITADOS = ["DE03-3"];  /* 15/12/2026: Manchas otras, ver sbr catálogo */
+var FRECUENTES = {"LINEAS": ["CO02", "CO01-2", "CO34", "AC23", "CO02-3", "CO01", "CO17", "DE02", "AC32", "CO14", "AC27", "AC33", "CO13"], "SERVINSP": ["CO02", "CO02-3", "DE02", "AC32", "CO01-2", "CO17", "AC23", "CO14", "CO01", "AC25", "AC16", "CO13", "CO28"], "EMPAQUE": ["AC08", "EM01", "EM02", "CO02-3", "CO15-2", "CO17", "CO21", "EM05", "DE02", "EM03-2", "EM07", "EM06", "EM03-3", "CO06"], "CLIENTE": ["CO01-2", "CO21", "CO23", "CO35", "CO02-3", "CO02", "AC40", "AC23", "CO09-2", "DE02", "CO09", "AC18", "EM03-3", "CO17"], "FINAL": ["AC17", "CO02", "AC31", "CO01-2", "CO02-3", "CO17-2", "AC18", "CO01", "AC01", "CO17", "AC20", "AC25", "AC19", "AC23"]};
 
 /* Tolerancia cero: el sistema decide el resultado, no la persona. */
 var TOL0 = { LINEAS: true, SERVINSP: true };
@@ -1856,7 +1857,9 @@ function sbrCatalogos(){
     .then(function(r){
       return {
         ok: true,
-        defectos: sbrActivos(r[0], ['cod', 'seccion', 'categoria_madre', 'subtipo']),
+        /* 15/12/2026 (Christian): «Manchas otras» (DE03-3) ya no se elige en Auditorías de Planta: se marca el tipo exacto.
+           Sigue activo en el catálogo (lo usa Auditoría Final) y lo ya guardado no cambia. */
+        defectos: sbrActivos(r[0].filter(function(x){ return DEF_QUITADOS.indexOf(sbrT(x.cod)) < 0; }), ['cod', 'seccion', 'categoria_madre', 'subtipo']),
         personal: sbrActivos(r[1], ['nombre', 'rol']),
         talleres: sbrActivos(r[2], ['nombre', 'proceso']),
         clientes: sbrActivos(r[3], ['prefijo', 'cliente']),

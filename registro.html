@@ -3026,8 +3026,14 @@ function veredicto(){
    correcto, y el tablero lo advierte. */
 var auds = [];
 
+/* 15/12/2026 (Christian): en Empaque va UNA auditora titular; ya no se agregan varias.
+   «auds» solo guarda las que una auditoría antigua ya tenía, para no perderlas al modificarla. */
 function pintarAuds(){
   var t=$('tipo').value;
+  if(t!=='EMPAQUE' || !editando) auds=[];
+  $('tagsAud').style.display='none'; $('tagsAud').innerHTML='';
+  $('hAud').textContent = (t==='EMPAQUE' && auds.length) ? ('Registrada antes también con: '+auds.join(' + ')+' (se conserva).') : '';
+  return;
   var multi = (t==='EMPAQUE');
   $('tagsAud').style.display = multi ? '' : 'none';
   $('hAud').textContent = multi
@@ -3050,6 +3056,7 @@ function agregarAud(){
   $('auditor').value=''; pintarAuds(); $('auditor').focus();
 }
 $('auditor').addEventListener('keydown', function(e){
+  return;   /* 15/12/2026: en Empaque ya no se agregan varias auditoras */
   if($('tipo').value!=='EMPAQUE') return;
   if(e.key==='Enter'){ e.preventDefault(); agregarAud(); }
 });
@@ -3224,7 +3231,7 @@ function validar(){
     if(malQ) return malQ;
   }
 
-  if(PIDE_AUDITOR[tv] && !T($('auditor').value) && !(tv==='EMPAQUE' && auds.length))
+  if(PIDE_AUDITOR[tv] && !T($('auditor').value))
     return 'Falta la auditora.';
   /* 22/09: la OP es obligatoria siempre (antes solo en el mes en curso) y todo el
      pedido tiene que ser una combinación exacta de la base de OPs. En una corrección
@@ -3322,7 +3329,7 @@ function guardar(){
     auditores: JSON.stringify(
       !PIDE_AUDITOR[t] ? []
       : (t==='EMPAQUE'
-          ? auds.concat(T($('auditor').value)?[U($('auditor').value)]:[])
+          ? (T($('auditor').value)?[U($('auditor').value)]:[]).concat(auds)
               .filter(function(x,i,a){ return x && a.indexOf(x)===i; })
           : (T($('auditor').value) ? [U($('auditor').value)] : []))),
     pedido: U($('pedido').value),
@@ -3843,6 +3850,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 else setTimeout(function(){ empEventos(); empCatalogos(); },0);
 
 function limpiarRegistro(exito){
+  auds=[];
   /* Athina digita varias auditorías seguidas del mismo grupo cambiando estilo o
      color. Al agregar a la lista se conserva lo que ella marcó arriba, así no
      reescribe el mismo grupo veinte veces. Al limpiar a mano se borra todo. */
@@ -3907,7 +3915,7 @@ function editar(idAud){
 
     $('fecha').value=T(g.FECHA);
     var la=(r.auditores||[]).map(U).filter(Boolean);
-    if(t==='EMPAQUE'){ auds=la.length?la:(T(g.AUDITOR)?[U(g.AUDITOR)]:[]); $('auditor').value=''; pintarAuds(); }
+    if(t==='EMPAQUE'){ $('auditor').value=la[0]||T(g.AUDITOR); auds=la.slice(1).filter(function(x){ return x!==U($('auditor').value); }); pintarAuds(); }
     else $('auditor').value=la[0]||T(g.AUDITOR);
     $('inspector').value=T(g.INSPECTOR);
     $('linea').value=T(g.LINEA);
@@ -4035,7 +4043,7 @@ function cuerpoCorreccionFormulario(){
   var t=$('tipo').value;
   var auditoresF = !PIDE_AUDITOR[t] ? []
       : (t==='EMPAQUE'
-          ? auds.concat(T($('auditor').value)?[U($('auditor').value)]:[]).filter(function(x,i,a){ return x && a.indexOf(x)===i; })
+          ? (T($('auditor').value)?[U($('auditor').value)]:[]).concat(auds).filter(function(x,i,a){ return x && a.indexOf(x)===i; })
           : (T($('auditor').value) ? [U($('auditor').value)] : []));
   var destinosR = ((EDIT_R && EDIT_R.destinos) || []).map(function(d){ return {codigo:d.CODIGO, via:d.VIA}; });
   /* 14/10: si se cambió la OP, el destino es el de la opción nueva. */
@@ -4111,7 +4119,7 @@ function guardarEdicion(){
     auditores: JSON.stringify(
       !PIDE_AUDITOR[tEd] ? []
       : (tEd==='EMPAQUE'
-          ? auds.concat(T($('auditor').value)?[U($('auditor').value)]:[])
+          ? (T($('auditor').value)?[U($('auditor').value)]:[]).concat(auds)
               .filter(function(x,i,a){ return x && a.indexOf(x)===i; })
           : (T($('auditor').value) ? [U($('auditor').value)] : []))),
     pedido: U($('pedido').value),

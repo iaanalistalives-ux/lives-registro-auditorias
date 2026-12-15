@@ -88,3 +88,8 @@ Bloque `lives-botones` (id `lsBotJs`) en `registro.html`, `programas/subir.html`
 
 ## Subir programas dentro de la consulta (03/12/2026)
 `programas/index.html` lleva «+ Subir archivos» (bloque lives-subir): abre `subir.html` en una ventana y al cerrar se vuelve a leer. Sale solo con `prog_puede_subir()` (interruptor `prog`). En celular no le sale a nadie (solo PC). `subir.html` expone `lsTrabajoPendiente` (archivo leído sin publicar). Publicar no cambió; el link directo sigue.
+
+## Empaque con una sola auditora (15/12/2026, pedido de Christian; rama `empaque-una-auditora` hasta su «sube»)
+- En Empaque va UNA auditora titular: `registro.html` ya no agrega varias con Enter (sin etiquetas) y `registro-movil.html` ya no muestra «Otras auditoras que revisaron el lote» (`wAuds` siempre oculto). Se guarda `auditores` con la titular primero.
+- Las auditorías antiguas que ya tenían varias (44 en la base, la última del 23/11/2026) las conservan al modificarlas: en PC sale «Registrada antes también con: …» y se reenvían; en el celular se reenvían solo con `?editar=`. En un registro nuevo nunca viajan (ni desde un borrador).
+- La base no cambió: `registro_guardar_directo` todavía aceptaría varias si llegan.

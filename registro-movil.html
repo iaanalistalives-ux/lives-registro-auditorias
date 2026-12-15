@@ -1113,7 +1113,7 @@ function ponerTipo(t,sinOp){
   S.tipo=t;
   Array.prototype.forEach.call($('tipos').children,function(b){var on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
   $('wAuditor').style.display=t==='CLIENTE'?'none':'';
-  $('wAuds').style.display=t==='EMPAQUE'?'':'none';
+  $('wAuds').style.display='none';   /* 15/12/2026 (Christian): Empaque con una sola auditora titular */
   $('wInspector').style.display=(t==='LINEAS'||t==='SERVINSP')?'':'none';
   $('wLinea').style.display=t==='LINEAS'?'':'none';
   $('wCajas').style.display=t==='EMPAQUE'?'':'none';
@@ -1439,7 +1439,7 @@ function payload(){
     c=S.filas[S.combo];colores=[{color:c.color,po:c.po,eCliente:c.eCliente}];
     destinos=c.destino?[{codigo:c.destino,via:''}]:[];pedido=c.pedido||'';op=S.op;eCli=c.eCliente;
   }
-  var auds=t==='CLIENTE'?[]:[S.auditor].concat(t==='EMPAQUE'?S.auds:[]).filter(uniq);
+  var auds=t==='CLIENTE'?[]:[S.auditor].concat((t==='EMPAQUE'&&EDIT)?S.auds:[]).filter(uniq);   /* 15/12/2026: las de antes solo se conservan al modificar */
   return {
     tipo:t,fecha:S.fecha,grupo:EDIT?U((EDIT_R.registro||{}).GRUPO):a.grupo,estilo:EDIT?U((EDIT_R.registro||{}).ESTILO):a.estilo,
     nivelAql:'1.5',lote:N(S.lote),muestra:N(S.muestra),
@@ -1498,7 +1498,7 @@ function otra(nuevaInsp){
      «+ Otra de …» sigue en el mismo bloque (misma inspectora, y la OP y color quedan puestos por si repite);
      «Otra inspectora» cierra el bloque. Cada auditoría se guarda sola; el bloque las une por el inicio del token. */
   var bq=esBloque()&&!nuevaInsp;
-  var keep={tipo:S.tipo,fecha:S.fecha,auditor:S.auditor,auds:S.auds.slice(),inspector:nuevaInsp?'':S.inspector,linea:S.linea,porTipo:S.porTipo};
+  var keep={tipo:S.tipo,fecha:S.fecha,auditor:S.auditor,auds:[],inspector:nuevaInsp?'':S.inspector,linea:S.linea,porTipo:S.porTipo};
   if(bq){keep.bloque=S.bloque;keep.bloqueLista=S.bloqueLista;keep.op=S.op;keep.filas=S.filas;keep.combo=S.combo;}
   S=nuevo();Object.assign(S,keep);mostrarFaltas=false;marcar([]);
   $('op').value=S.op||'';$('lote').value='';$('muestra').value='';$('cajas').value='';$('obs').value='';$('qdef').value='';$('defRes').innerHTML='';

@@ -1189,9 +1189,11 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
         <!-- 16/12/2026 (Christian): Athina digita también el detalle por caja y talla, como las auditoras en el celular (antes, del 11/12, solo el total). Al corregir solo se reemplaza si se cargó (EMP.cargado). -->
         <div id="wCjPc">
         <div class="rot">Detalle por caja <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--stone)" id="cjTot">· opcional</span></div>
-        <table><thead><tr><th style="width:56px">N° caja</th><th style="width:130px">Color</th><th style="width:70px">Talla</th><th style="width:70px">Cantidad</th><th style="width:60px">A/R</th><th>Comentario</th><th style="width:30px"></th></tr></thead><tbody id="cjTb"></tbody></table>
+        <table><thead><tr><th style="width:56px">N° caja</th><th style="width:130px">Color</th><th style="width:70px">Talla</th><th style="width:70px">Cantidad</th><th style="width:60px">A/R</th><th></th><th style="width:30px"></th></tr></thead><tbody id="cjTb"></tbody></table>
         <div class="cjB"><button type="button" class="btn sec" id="cjTalla">+ Otra talla (misma caja)</button><button type="button" class="btn sec" id="cjNueva">+ Otra caja</button></div>
         </div>
+        <!-- 16/12/2026 (Christian): un solo comentario para toda la auditoría (ya no por caja); se guarda en auditorias.observacion, como en el celular -->
+        <div class="f" style="margin-top:8px"><label for="empObs">Comentario general</label><input type="text" id="empObs" maxlength="500" autocomplete="off" placeholder="Opcional: lo que viste en el empaque"></div>
       </div>
 
       <div class="ver ok" id="ver"></div>
@@ -3635,6 +3637,7 @@ function cuerpoDirecto(envio){
     cajasDetalle: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).cajasDetalle : undefined,
     lineaProducto: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProducto : undefined,
     lineaProductoNueva: envio.empaqueExtra ? jparse(envio.empaqueExtra, {}).lineaProductoNueva : '',
+    observacion: envio.empaqueExtra ? (jparse(envio.empaqueExtra, {}).observacion || '') : undefined,
     usuario: envio.digitador || '',
     /* Rx07: A / R / R/A de la hoja (Líneas e Inspección) */
     rxPapel: envio.rxPapel ? jparse(envio.rxPapel, undefined) : undefined
@@ -3820,7 +3823,8 @@ function empEnvio(){
            cajasDetalle: EMP.cajas.map(function(x){ return {caja:T(x.caja),color:x.color,talla:x.talla,cantidad:N(x.cantidad),ar:x.ar,comentario:T(x.comentario),
              defectos:(x.defs||[]).filter(function(d){ return d.cod && N(d.cantidad)>0; }).map(function(d){ return {cod:d.cod,cantidad:N(d.cantidad)}; })}; }),
            lineaProducto: EMP.linProd==='__NUEVA' ? '' : EMP.linProd,
-           lineaProductoNueva: EMP.linProd==='__NUEVA' ? T(EMP.linNueva) : '' };
+           lineaProductoNueva: EMP.linProd==='__NUEVA' ? T(EMP.linNueva) : '',
+           observacion: T($('empObs') ? $('empObs').value : '') };
 }
 /* ---------- Rx11 (16/12/2026): defectos por fila del detalle por caja ----------
    Cada caja tiene debajo su línea «Defectos» con su buscador: se anota en orden, fila por fila, sin subir.
@@ -3944,7 +3948,7 @@ function pintarEmp(conFaltas){
     function sel(k,l){ return '<select data-k="'+k+'"><option value=""></option>'+l.map(function(o){ return '<option'+(o===x[k]?' selected':'')+'>'+escA(o)+'</option>'; }).join('')+'</select>'; }
     return '<tr data-i="'+i+'" class="cjM'+(conFaltas&&empFila(x).length?' mal':'')+'"><td><input type="text" data-k="caja" maxlength="10" value="'+escA(x.caja)+'"></td><td>'+sel('color',cols)+'</td><td>'+sel('talla',tls)+'</td>'+
       '<td><input type="number" min="1" data-k="cantidad" value="'+escA(x.cantidad)+'"></td><td>'+sel('ar',['A','R'])+'</td>'+
-      '<td><input type="text" data-k="comentario" maxlength="200" value="'+escA(x.comentario)+'"></td><td><button type="button" class="btn sec" data-cx="'+i+'" title="Quitar fila" style="padding:2px 8px" tabindex="-1">✕</button></td></tr>'+empFilaDefsHtml(x,i);
+      '<td></td><td><button type="button" class="btn sec" data-cx="'+i+'" title="Quitar fila" style="padding:2px 8px" tabindex="-1">✕</button></td></tr>'+empFilaDefsHtml(x,i);
   }).join('');
   pintarDefs();
   empTot();
@@ -3994,7 +3998,7 @@ function limpiarRegistro(exito){
   $('licencia').checked=false; $('resultado').value=''; EMP.resManual=false; pintarResBtns();
   defs=[]; ders=[]; pintarDers(); lineas=[]; pintarLineas();
   if(EMP.linProd==='__NUEVA'&&T(EMP.linNueva)) setTimeout(empCatalogos,4000);
-  EMP.ck=[]; EMP.cajas=[]; EMP.linProd=''; EMP.linNueva=''; EMP.cargado=false; pintarEmp();
+  EMP.ck=[]; EMP.cajas=[]; EMP.linProd=''; EMP.linNueva=''; EMP.cargado=false; if($('empObs')) $('empObs').value=''; pintarEmp();
   OPS_CLI=[]; if(typeof pintarOpsCli==='function') pintarOpsCli();
   reprocesaDe=''; motivoRep=''; PEND_ACT=[];
   if($('audTaller')) $('audTaller').value='';
@@ -4049,6 +4053,7 @@ function editar(idAud){
     if(t==='EMPAQUE'){ EMP.ck=(r.checklist||[]).map(U); EMP.linProd=r.lineaProducto?U(r.lineaProducto.codigo):'';
       EMP.cajas=(r.cajasDetalle||[]).map(function(x){ return {caja:T(x.caja),color:U(x.color),talla:U(x.talla),cantidad:N(x.cantidad)||'',ar:U(x.ar),comentario:T(x.comentario),
         defs:(x.defectos||[]).map(function(d){ return {cod:U(d.cod),cantidad:N(d.cantidad)}; }).filter(function(d){ return d.cod && d.cantidad>0; })}; });
+      $('empObs').value=T(g.OBSERVACION);
       EMP.cargado=!!(r.checklist||r.cajasDetalle); EMP.op=U(g.OP); EMP.colorEd=U(g.COLOR); empTallas(EMP.op); pintarEmp(); }
 
     $('grupo').value=T(g.GRUPO); $('estilo').value=T(g.ESTILO); $('color').value=T(g.COLOR);
@@ -4190,6 +4195,7 @@ function cuerpoCorreccionFormulario(){
     cajasDetalle: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().cajasDetalle : undefined,
     lineaProducto: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().lineaProducto : undefined,
     lineaProductoNueva: (t==='EMPAQUE'&&EMP.cargado) ? empEnvio().lineaProductoNueva : '',
+    observacion: t==='EMPAQUE' ? T($('empObs').value) : undefined,
     colores: (t==='CLIENTE' && lineas.length) ? lineas.map(function(l){ return {color:l.color, po:l.po, eCliente:l.eCliente}; })
                                                : [{color:U($('color').value), po:U($('po').value), eCliente:U($('eCliente').value)}],
     destinos: destinosR,

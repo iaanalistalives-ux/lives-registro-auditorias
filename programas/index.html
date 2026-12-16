@@ -742,6 +742,10 @@ padding:8px 14px;cursor:pointer;border:1px solid var(--warm);background:#fff;col
   #btnExcel{width:100%;}
 }
 .hide{display:none;}
+/* 16/12/2026 · «Actualizaciones hoy» (Corte) */
+.hoyBtn{font-family:inherit;font-size:12.5px;font-weight:700;border-radius:20px;height:36px;box-sizing:border-box;padding:0 14px;
+  border:1px solid var(--sage);background:#fff;color:var(--sage);cursor:pointer;white-space:nowrap}
+.hoyBtn.on{background:var(--sage);color:#fff}
 @media(max-width:820px){
   .wrap{padding:10px;} .bar{position:static;}
   input[type=search]{min-width:100%;}
@@ -766,7 +770,7 @@ padding:8px 14px;cursor:pointer;border:1px solid var(--warm);background:#fff;col
   #btnMenu{order:1} #segCorte,#segTipo{order:2} .bar .segvista{order:3}
   #bSubir{order:4;margin-left:auto} #btnExcel{order:5;margin-left:0} .bar button.lsTemaBtn{order:6}
   html:not(.lsSubSi) #btnExcel{margin-left:auto}
-  #q{order:11} #fGrupo{order:12} #fTaller{order:13} #fCliente{order:14} #fTipoAl{order:15} #fEstado{order:15} #segDef{order:16}
+  #q{order:11} #fGrupo{order:12} #fTaller{order:13} #fCliente{order:14} #fTipoAl{order:15} #fEstado{order:15} #segDef{order:16} #bHoy{order:17}
   #labFecha{order:21} #fCampoFecha{order:22} #fDesde{order:23} #fHasta{order:24} .bar .quick{order:25} #btnLimpiar{order:26;margin-left:auto}
   #btnRefresh{order:27}
   #q,#fGrupo{min-width:0;width:200px}
@@ -975,6 +979,7 @@ td.ab-sin{color:var(--taupe);font-weight:700}
       <button data-d="CON">Con taller</button>
       <button data-d="DEF">Por definir</button>
     </div>
+    <button type="button" class="hoyBtn" id="bHoy" style="display:none" title="Solo lo que cambió en la última publicación del programa">Actualizaciones hoy</button>
     <div class="seg segvista">
       <button id="vTarj" class="active">Tarjetas</button>
       <button id="vTabla">Tabla</button>
@@ -1174,7 +1179,7 @@ function leerAlertas(){
       return {ID:x.id, FECHA:fec, FECHA_TXT:isNaN(d) ? '' : (isoADMY(fec) + ' ' + dosDig(d.getHours()) + ':' + dosDig(d.getMinutes())),
               NOMBRE:x.nombre || x.usuario || '', TIPO:x.tipo, TIPO_TXT:tp[0], TIPO_CLS:tp[1],
               GRUPO:x.grupo || '', ESTILO:x.estilo || '', OP:x.op || '', COLOR:x.color || '', CLIENTE:x.cliente || '',
-              TALLER:x.taller || '', CAMPO:x.campo || '', ANTES_TXT:valorAl(x.antes, x.tipo), AHORA_TXT:valorAl(x.ahora, x.tipo)};
+              TALLER:x.taller || '', CAMPO:x.campo || '', FH:x.fecha_hora || '', ANTES_TXT:valorAl(x.antes, x.tipo), AHORA_TXT:valorAl(x.ahora, x.tipo)};
     });
   });
 }
@@ -1446,6 +1451,7 @@ function filtrar(){
   var dfn = (TIPO === 'ABAST') ? TALLER_DEF : '';
   var gq = (TIPO === 'ABAST') ? document.getElementById('fGrupo').value.trim().toUpperCase() : '';
   var tal = (TIPO === 'ALERT') ? document.getElementById('fTipoAl').value : '';
+  var ult = SOLO_ULT && (TIPO === 'ABAST' || TIPO === 'ALERT');
   var campo = document.getElementById('fCampoFecha').value;
   var d1 = document.getElementById('fDesde').value;
   var d2 = document.getElementById('fHasta').value;
@@ -1457,6 +1463,11 @@ function filtrar(){
     if(est && f.ABAST_EST !== est) return false;
     if(dfn && (dfn === 'DEF') !== porDefinir(f)) return false;
     if(tal && f.TIPO !== tal) return false;
+    if(ult){
+      if(!ULT.claves) return false;
+      if(TIPO === 'ABAST'){ if(!ULT.claves[claveUlt(f.OP, f.COLOR)]) return false; }
+      else if(msDe(f.FH) !== ULT.ms) return false;
+    }
     if(d1 || d2){
       var campos = (campo === '__SAL__' && def.combo) ? def.combo : [campo];
       var entra = false;
@@ -1579,6 +1590,7 @@ function render(){
   Array.prototype.forEach.call(document.querySelectorAll('#segDef button'), function(b){
     b.classList.toggle('active', b.getAttribute('data-d') === TALLER_DEF);
   });
+  document.getElementById('bHoy').classList.toggle('on', SOLO_ULT);
   Array.prototype.forEach.call(document.querySelectorAll('.quick button'), function(b){
     b.classList.toggle('on', b.getAttribute('data-q') === QUICK);
   });
@@ -1589,7 +1601,7 @@ function render(){
     document.getElementById('chips').innerHTML =
       '<span class="chip">Alertas <b>' + nfmt(filas.length) + '</b> de ' + nfmt((DATA.ALERT || []).length) + '</span>' +
       '<span class="chip">OP <b>' + nfmt(Object.keys(opsA).length) + '</b></span>' +
-      '<span class="chip">Talleres <b>' + nfmt(Object.keys(tA).length) + '</b></span>';
+      '<span class="chip">Talleres <b>' + nfmt(Object.keys(tA).length) + '</b></span>' + chipUlt();
     document.getElementById('cardTabla').style.display = '';
     document.getElementById('cards').classList.remove('on');
     pintarTablaAlertas(filas, act > 0 || !!document.getElementById('q').value.trim());
@@ -1606,7 +1618,7 @@ function render(){
     '<span class="chip">Filas <b>' + nfmt(filas.length) + '</b> de ' + nfmt(total) + '</span>' +
     '<span class="chip">OP <b>' + nfmt(Object.keys(ops).length) + '</b></span>' +
     '<span class="chip">' + (TIPO === 'ACABADO' ? 'Proveedores' : 'Talleres') + ' <b>' + nfmt(Object.keys(tall).length) + '</b></span>' +
-    '<span class="chip">Unidades <b>' + nfmt(und) + '</b></span>';
+    '<span class="chip">Unidades <b>' + nfmt(und) + '</b></span>' + chipUlt();
 
   var comoCards = esMovil() || VISTA === 'cards';
   document.getElementById('cardTabla').style.display = comoCards ? 'none' : '';
@@ -2011,6 +2023,7 @@ function descargarPivot(filas, P){
     if(x[1]) filt.push(x[1] + ': ' + v);
   });
   if(TIPO === 'ABAST' && TALLER_DEF) filt.push(TALLER_DEF === 'DEF' ? 'Por definir' : 'Con taller');
+  if(TIPO === 'ABAST' && SOLO_ULT && ULT.claves) filt.push('Actualizaciones de la publicación del ' + ULT.fecha);
   var sub = (e ? 'Programa del ' + isoADMY(e.fechaPrograma) : '') + (filt.length ? ' · ' + filt.join(' · ') : ' · Sin filtros');
   var formula = 'Una franja por día de «' + P.etq + '» · Unidades = suma de Req. · ' + nfmt(filas.length) + (filas.length === 1 ? ' línea' : ' líneas');
   var hoyTxt = new Date().toLocaleString('es-PE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
@@ -2229,6 +2242,7 @@ function mostrarNuevo(){
       DATA.DESTINO = null; DATA.ABAST = null; DATA.ALERT = null;
       arrancar(true);
       if(TIPO === 'ALERT') cargar('ABAST', true)['catch'](function(){});   /* deja al día también el programa */
+      if(SOLO_ULT){ ULT.claves = null; cargarUlt().then(function(){ if(SOLO_ULT) render(); }, function(){}); }   /* «Actualizaciones hoy» pasa a la nueva publicación */
       revisarAlertasNuevas();
     });
   }
@@ -2279,11 +2293,52 @@ function porDefinir(f){ var t = String(f.TALLER || '').trim().toUpperCase(); ret
 Array.prototype.forEach.call(document.querySelectorAll('#segDef button'), function(b){
   b.addEventListener('click', function(){ TALLER_DEF = b.getAttribute('data-d'); VISIBLES = porPagina(); render(); });
 });
+/* 16/12/2026 (pedido de Christian): «Actualizaciones hoy» en Corte (Abastecimiento y Alertas).
+   Deja solo lo que cambió en la ÚLTIMA publicación del programa de PCP (Luisa): se toman las alertas
+   de esa publicación (publico_programas_cambios con la misma fecha_hora que publico_programas_estado.actualizado)
+   y se cruzan por OP + color, como las compara la base. Las líneas quitadas no están en el programa: solo se cuentan.
+   Es filtro: no lleva código de botón. */
+var SOLO_ULT = false, ULT = {claves:null, ms:0, n:0, quitadas:0, fecha:'', nombre:''}, ULT_PROM = null;
+function msDe(x){ var d = new Date(x); return isNaN(d) ? 0 : d.getTime(); }
+function claveUlt(op, color){ return String(op == null ? '' : op).trim().toUpperCase() + '|' + String(color == null ? '' : color).trim().toUpperCase(); }
+function cargarUlt(){
+  if(ULT_PROM) return ULT_PROM;
+  ULT_PROM = sbGet('publico_programas_estado?select=actualizado,fechaHora,usuario,hay_carga&tipo=eq.DESTINO').then(function(r){
+    var e = r && r[0];
+    if(!e || !e.hay_carga || !e.actualizado){ ULT = {claves:{}, ms:0, n:0, quitadas:0, fecha:'', nombre:''}; return; }
+    return sbGet('publico_programas_cambios?select=tipo,op,color,nombre&fecha_hora=eq.' + encodeURIComponent(e.actualizado) + '&order=id&limit=20000')
+    .then(function(cs){
+      var claves = {}, q = 0;
+      cs.forEach(function(c){ if(c.tipo === 'LINEA_QUITADA') q++; else claves[claveUlt(c.op, c.color)] = 1; });
+      ULT = {claves:claves, ms:msDe(e.actualizado), n:cs.length, quitadas:q, fecha:e.fechaHora || '',
+             nombre:(cs[0] && cs[0].nombre) || e.usuario || ''};
+    });
+  });
+  ULT_PROM.then(function(){ ULT_PROM = null; }, function(){ ULT_PROM = null; });
+  return ULT_PROM;
+}
+function chipUlt(){
+  if(!SOLO_ULT || !ULT.claves || !(TIPO === 'ABAST' || TIPO === 'ALERT')) return '';
+  if(!ULT.fecha) return '<span class="chip">Todavía no hay publicaciones de PCP</span>';
+  var hoy = ULT.fecha.slice(0,10) === isoADMY(hoyISO());
+  var s = '<span class="chip">' + (hoy ? 'Publicado hoy ' + ULT.fecha.slice(11) : 'Última publicación <b>' + ULT.fecha + '</b> (no es de hoy)') +
+          (ULT.nombre ? ' · ' + ULT.nombre : '') + '</span>';
+  if(!ULT.n) s += '<span class="chip">Esa publicación no trajo cambios</span>';
+  else if(TIPO === 'ABAST' && ULT.quitadas) s += '<span class="chip">Líneas quitadas <b>' + nfmt(ULT.quitadas) + '</b> · ver Alertas</span>';
+  return s;
+}
+document.getElementById('bHoy').addEventListener('click', function(){
+  var b = this;
+  SOLO_ULT = !SOLO_ULT; VISIBLES = porPagina();
+  if(!SOLO_ULT){ render(); return; }
+  b.classList.add('on');
+  cargarUlt().then(function(){ if(SOLO_ULT) render(); }, function(){ SOLO_ULT = false; render(); });
+});
 document.getElementById('fbtn').addEventListener('click', function(){
   document.getElementById('fpanel').classList.toggle('open');
 });
 document.getElementById('btnLimpiar').addEventListener('click', function(){
-  ['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
+  ['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = ''; SOLO_ULT = false;
   ORDEN = {col:null, asc:true};
   QUICK = ''; VISIBLES = porPagina();
   render();
@@ -2325,6 +2380,7 @@ function ajustarControles(){
   document.getElementById('fGrupo').style.display = (TIPO === 'ABAST') ? '' : 'none';
   document.getElementById('vTabla').style.order = corte ? '-1' : '';
   document.getElementById('segDef').style.display = (TIPO === 'ABAST') ? '' : 'none';
+  document.getElementById('bHoy').style.display = corte ? '' : 'none';
   document.getElementById('fTipoAl').classList.toggle('hide', !al);
   document.getElementById('labFecha').style.display = corte ? 'none' : '';
   document.getElementById('fCampoFecha').style.display = corte ? 'none' : '';
@@ -2335,7 +2391,7 @@ function ajustarControles(){
 function cambiarCorte(t){
   if(TIPO === t) return;
   TIPO = t; TIPO_COR = t;
-  ['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
+  ['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = ''; SOLO_ULT = false;
   ORDEN = {col:null, asc:true}; QUICK = ''; VISIBLES = porPagina();
   ajustarControles();
   if(t === 'ABAST' && DATA.DESTINO) DATA.ABAST = derivarAbast(DATA.DESTINO);
@@ -2368,7 +2424,7 @@ function entrar(area){
   document.getElementById('pMenu').hidden = true;
   document.getElementById('btnMenu').hidden = false;
   var corte = (area === 'corte');
-  ['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = '';
+  ['q','fGrupo','fTaller','fCliente','fEstado','fTipoAl','fDesde','fHasta'].forEach(function(id){ document.getElementById(id).value = ''; }); TALLER_DEF = ''; SOLO_ULT = false;
   QUICK = ''; ORDEN = {col:null, asc:true}; VISIBLES = porPagina();
   var t = corte ? TIPO_COR : TIPO_CAL;
   TIPO = t;

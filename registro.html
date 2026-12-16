@@ -3714,6 +3714,9 @@ function restaurarCola(){
 }
 
 function pintarLog(){
+  /* 16/12/2026: el conteo sale siempre de la cola (desde el 21/08 no se sumaba y decía «0 guardada(s)») */
+  guardados = cola.filter(function(i){ return i.estado==='ok'; }).length;
+  fallidos  = cola.filter(function(i){ return i.estado==='err'; }).length;
   var pend=cola.filter(function(i){ return i.estado==='wait'; }).length;
   var pill=$('pillCola');
   if(pend>0){ pill.style.display=''; pill.className='pill warn'; pill.textContent=pend+' enviando…'; }

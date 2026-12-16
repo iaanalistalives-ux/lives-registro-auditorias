@@ -1104,7 +1104,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
       </div>
 
       <div class="capR">
-      <div class="rot">Defectos</div>
+      <div class="rot" id="defRot">Defectos</div>
       <div id="defFila"></div>
       <div class="chips" id="chips"></div>
       <div class="ac" id="defAc">
@@ -1665,6 +1665,7 @@ function aplicarCamposDelTipo(){
   if(wr && we){ if(!window.__resAncla){ window.__resAncla=document.createComment('resultado'); wr.parentNode.insertBefore(window.__resAncla,wr); }
     if(t==='EMPAQUE'){ if(wr.previousElementSibling!==we) we.parentNode.insertBefore(wr, we.nextSibling); }
     else if(window.__resAncla.nextSibling!==wr) window.__resAncla.parentNode.insertBefore(wr, window.__resAncla.nextSibling); }
+  try{ pintarDefs(); }catch(e){}   /* muestra u oculta los defectos de arriba según el tipo */
   afinarCamposFinal();
   /* Limpiar lo que queda oculto. Un valor escondido termina guardado en el Sheet
      igual, y además bloquea la validación sin que se vea por qué. */
@@ -2888,13 +2889,14 @@ function agregarDef(d){
 function pintarDefs(){
   var tb=$('tb');
   if(empFilasOn()){ empPintarSuma(); return; }
-  if($('defFila')){ $('defFila').style.display='none'; ['chips','defAc','defTbW'].forEach(function(id){ if($(id)) $(id).style.display=''; }); }
+  if($('defFila')){ $('defFila').style.display='none'; ['defRot','chips','defAc','defTbW'].forEach(function(id){ if($(id)) $(id).style.display=''; }); }
   tb.innerHTML=defs.map(function(d,i){
     return '<tr data-i="'+i+'"><td>'+esc(d.nombre)+'</td>'+
       '<td class="q"><input type="number" min="1" value="'+d.cantidad+'" data-i="'+i+'"></td>'+
       '<td><button class="del" type="button" data-i="'+i+'">&times;</button></td></tr>';
   }).join('');
   $('vacio').style.display=defs.length?'none':'block';
+  if($('tipo').value==='EMPAQUE' && !defs.length) empOcultarArriba();
   Array.prototype.forEach.call(tb.querySelectorAll('input'),function(inp){
     inp.oninput=function(){ defs[+inp.dataset.i].cantidad=Math.max(0,parseInt(inp.value)||0); veredicto(); };
     inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); $('qdef').focus(); } };
@@ -3847,13 +3849,14 @@ function empDefFila(i,cod,k){
   EMP.cargado=true; pintarEmp();
 }
 /* arriba: con filas, solo la suma (de solo lectura) */
+/* 16/12/2026 (Christian): en Empaque los defectos van SOLO en la línea de cada caja; la sección de arriba
+   no se muestra (ni la suma), para no confundir. Excepción: una auditoría antigua sin cajas y con defectos
+   generales, que se abre para corregir, sigue mostrando su sección. */
+var DEF_ARRIBA=['defRot','defFila','chips','defAc','defTbW','vacio'];
+function empOcultarArriba(){ DEF_ARRIBA.forEach(function(id){ if($(id)) $(id).style.display='none'; }); }
 function empPintarSuma(){
   empSyncDefs();
-  ['chips','defAc','defTbW','vacio'].forEach(function(id){ if($(id)) $(id).style.display='none'; });
-  var f=$('defFila'); f.style.display='block';
-  f.innerHTML=defs.length?('<b>Suma de las cajas:</b> '+defs.map(function(d){ return esc(d.nombre)+' '+d.cantidad; }).join(' · ')+'<br>Los defectos se anotan en cada caja, en su línea «Defectos».')
-                         :'Los defectos se anotan en cada caja, en su línea «Defectos» (debajo de la fila). Sin defectos por ahora.';
-  veredicto();
+  empOcultarArriba(); veredicto();
 }
 function empFilaDefsHtml(x,i){
   return '<tr class="cjD" data-i="'+i+'"><td colspan="7"><div class="cjDw"><span class="cjDl">Defectos</span>'+

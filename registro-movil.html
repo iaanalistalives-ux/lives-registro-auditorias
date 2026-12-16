@@ -981,7 +981,7 @@ body.modoHoja #hPie{display:block}
     <div class="card" id="prev"></div>
     <div class="card"><div class="rot">Resultado</div><div id="resBox"></div></div>
     <div class="card" id="wCk" style="display:none"><div class="rot">Check list (opcional) · toca lo que está correcto</div><div id="ckLst"></div></div>
-    <div class="card campo" id="wObs"><label for="obs">Comentarios</label><textarea id="obs" maxlength="500" placeholder="Opcional: lo que viste en el empaque"></textarea></div>
+    <div class="card campo" id="wObs"><label for="obs">Comentario general</label><textarea id="obs" maxlength="500" placeholder="Opcional: lo que viste en el empaque"></textarea></div>
     <div class="card" id="resumenCard"><div class="rot">Resumen</div><dl id="resumen"></dl></div>
     <div class="navB"><button type="button" data-ir="defectos" id="cieAnt">‹ Anterior</button></div>
   </section>
@@ -1398,7 +1398,6 @@ function pintarCajas(){
         '<div class="cjFr">'+frec.map(function(c){if(!CAT.defCod[c])return '';var n=cuenta[c]||0;return '<button type="button" data-dc="'+esc(c)+'" class="'+(n?'on':'')+'">'+esc(nomDef(c))+(n?'<i>'+n+'</i>':'')+'</button>';}).join('')+'</div>'+
         '<input type="search" class="cjQ" data-q="'+i+'" autocomplete="off" placeholder="Otro defecto… (escribe para buscar)"><div class="cjRes"></div></div>'+
       '<div class="ar"><button type="button" data-a="A" class="'+(x.ar==='A'?'on':'')+'">A · Aprobado</button><button type="button" data-a="R" class="'+(x.ar==='R'?'on':'')+'">R · Rechazado</button></div>'+
-      '<div class="campo"><label>Comentario</label><input type="text" maxlength="200" data-k="comentario" value="'+esc(x.comentario)+'" placeholder="Opcional"></div>'+
       '<button type="button" class="cjOk" data-cerrar="'+i+'">✓ Listo, cerrar esta fila</button></div>';
   }).join('');
   pintarCajasTot();

@@ -729,6 +729,8 @@ nav#tabs button.falta .punto{display:block}
 .cj.cerr .cjLin .ar1.R{background:var(--rojo)}
 .cj.cerr .cjLin .ed{color:var(--sal);font-weight:800;font-size:13px}
 #p_defectos.dcaja #cBusca,#p_defectos.dcaja #cFrec{display:none}
+/* 17/12/2026 (Christian): en Empaque los defectos van solo en cada caja; la sección general no se muestra (como en la PC) */
+#app.sinDefGen #p_defectos,#app.sinDefGen #tabs [data-p="defectos"]{display:none!important}
 #defNota{display:none;font-size:13px;color:var(--stone,#6B7F79);margin-bottom:6px}#p_defectos.dcaja #defNota{display:block}
 .cjMas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cjMas button{min-height:50px;border-radius:10px;border:1.5px dashed var(--sal);background:#fff;color:var(--sal);font-weight:800;font-size:14.5px;cursor:pointer}
@@ -951,7 +953,7 @@ body.modoHoja #hPie{display:block}
       </div>
       <div class="hint" id="hLote"></div>
     </div>
-    <div class="navB"><button type="button" data-ir="defectos">Siguiente ›</button></div>
+    <div class="navB"><button type="button" data-ir="defectos" id="loteSig">Siguiente ›</button></div>
   </section>
 
   <!-- ====== DEFECTOS ====== -->
@@ -972,7 +974,7 @@ body.modoHoja #hPie{display:block}
     <div class="secT">Check list y cajas</div>
     <div class="card" id="cCajas"><div class="rot">Detalle por caja · una fila por caja y talla</div><div id="cjTot"></div><div id="cjLst"></div>
       <div class="cjMas"><button type="button" id="cjTalla">+ Otra talla (misma caja)</button><button type="button" id="cjNueva">+ Otra caja</button></div></div>
-    <div class="navB"><button type="button" data-ir="defectos">‹ Anterior</button><button type="button" data-ir="cierre">Siguiente ›</button></div>
+    <div class="navB"><button type="button" data-ir="defectos" id="cajAnt">‹ Anterior</button><button type="button" data-ir="cierre">Siguiente ›</button></div>
   </section>
 
   <!-- ====== CIERRE ====== -->
@@ -1309,6 +1311,11 @@ function pintarDefs(){
   $('defPct').className='hint'+(mu>0&&tot>mu?' err':'');
   $('defPct').textContent=mu>0?(tot>mu?('Hay más prendas con defecto ('+tot+') que la muestra ('+mu+').'):(fmt(Math.round(tot/mu*1000)/10)+' % de la muestra de '+fmt(mu))):'';
   var dcj=hayFilasCaja();$('p_defectos').classList.toggle('dcaja',dcj);
+  /* 17/12/2026: en Empaque solo reaparece al modificar una auditoría antigua sin cajas que tiene defectos generales */
+  var sinGen=S.tipo==='EMPAQUE'&&!(EDIT&&!dcj&&S.defs.length);
+  $('app').classList.toggle('sinDefGen',sinGen);
+  $('loteSig').dataset.ir=sinGen?'cajas':'defectos';$('cajAnt').dataset.ir=sinGen?'lote':'defectos';
+  if(sinGen&&$('p_defectos').classList.contains('on')&&!$('app').classList.contains('unaPag'))irA('cajas');
   if(dcj){$('defLista').innerHTML=S.defs.length?S.defs.map(function(d){return '<div class="def"><span class="nom">'+esc(d.nombre)+'</span><b>'+fmt(N(d.cantidad))+'</b></div>';}).join(''):'<div class="vacio">Sin defectos en las cajas.</div>';pintarFrec();return;}
   $('defLista').innerHTML=S.defs.length?S.defs.map(function(d,i){
     return '<div class="def"><span class="nom">'+esc(d.nombre)+'</span><span class="paso"><button type="button" data-m="'+i+'" aria-label="Uno menos">−</button><input type="number" inputmode="numeric" min="0" data-c="'+i+'" value="'+N(d.cantidad)+'" aria-label="Cantidad de '+esc(d.nombre)+'"><button type="button" data-p="'+i+'" aria-label="Uno más">+</button></span><button type="button" class="x" data-x="'+i+'" aria-label="Quitar">✕</button></div>';
@@ -1445,7 +1452,7 @@ function errores(){
   if(N(S.muestra)<=0)add('lote','wMuestra',t==='EMPAQUE'?'Faltan las prendas revisadas.':'Falta la muestra.');
   if(t!=='EMPAQUE'&&N(S.muestra)>0&&N(S.lote)>0&&N(S.muestra)>N(S.lote))add('lote','wMuestra','La muestra no puede ser mayor que el lote.');
   if(t==='EMPAQUE'&&N(S.cajas)>0&&N(S.lote)>N(S.cajas))add('lote','wLote','Las cajas revisadas no pueden ser más que las del despacho.');
-  if(N(S.muestra)>0&&totalDef()>N(S.muestra))add('defectos','','Hay más prendas con defecto que la muestra.');
+  if(N(S.muestra)>0&&totalDef()>N(S.muestra))add(S.tipo==='EMPAQUE'?'cajas':'defectos','','Hay más prendas con defecto que la muestra.');
   if(t==='EMPAQUE')(S.cajasDet||[]).some(function(x,i){var f=cajaFalta(x);if(f.length){add('cajas','cCajas','Cajas, fila '+(i+1)+': falta '+f.join(', ')+'.');return true;}});
   if(S.prev&&!S.esReaud)add('cierre','prev','Este lote ya tiene auditorías: indica en Cierre si es nueva o reproceso.');
   if(S.esReaud==='SI'&&!T(S.motivo))add('cierre','wMotivo','Falta el motivo del reproceso.');

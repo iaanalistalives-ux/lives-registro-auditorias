@@ -3971,10 +3971,11 @@ function empDefsN(x){ return (x.defs||[]).reduce(function(s,d){ return s+N(d.can
 function empSyncDefs(){
   if(!empFilasOn()) return;
   /* si había defectos generales (auditoría antigua) y ninguna talla tiene, pasan a la primera talla con cantidad (no se pierden) */
-  if(defs.length && !EMP.lineas.some(function(L){ return (L.defs||[]).length; })){
+  if(EMP.legado && EMP.lineas.length){ if(EMP.lineas.some(function(L){ return (L.defs||[]).length; })) EMP.legado=false;
+  else if(defs.some(function(d){ return d.cod && d.cod!=='NUEVO' && d.cantidad>0; })){ EMP.legado=false;
     var L0=EMP.lineas[0], t0=L0&&empLinConQ(L0)[0];
     if(t0){ defs.forEach(function(d){ if(d.cod && d.cod!=='NUEVO' && d.cantidad>0) L0.defs.push({talla:t0,cod:d.cod,cantidad:d.cantidad}); }); }
-  }
+  } }
   empDesdeLineas();
   var l=EMP.cajas, sin=defs.filter(function(d){ return !d.cod || d.cod==='NUEVO'; }), m={}, orden=[];
   l.forEach(function(x){ x.defs.forEach(function(d){ if(!(N(d.cantidad)>0)) return; if(m[d.cod]==null){ m[d.cod]=0; orden.push(d.cod); } m[d.cod]+=N(d.cantidad); }); });
@@ -4189,7 +4190,7 @@ function limpiarRegistro(exito){
   $('licencia').checked=false; $('resultado').value=''; EMP.resManual=false; pintarResBtns();
   defs=[]; ders=[]; pintarDers(); lineas=[]; pintarLineas();
   if(EMP.linProd==='__NUEVA'&&T(EMP.linNueva)) setTimeout(empCatalogos,4000);
-  EMP.ck=[]; EMP.cajas=[]; EMP.lineas=[]; EMP.pend=null; EMP.linProd=''; EMP.linNueva=''; EMP.cargado=false; if($('empObs')) $('empObs').value=''; pintarEmp();
+  EMP.ck=[]; EMP.cajas=[]; EMP.lineas=[]; EMP.pend=null; EMP.legado=false; EMP.linProd=''; EMP.linNueva=''; EMP.cargado=false; if($('empObs')) $('empObs').value=''; pintarEmp();
   OPS_CLI=[]; if(typeof pintarOpsCli==='function') pintarOpsCli();
   reprocesaDe=''; motivoRep=''; PEND_ACT=[];
   if($('audTaller')) $('audTaller').value='';
@@ -4243,7 +4244,7 @@ function editar(idAud){
     $('linea').value=T(g.LINEA);
     if(t==='EMPAQUE'){ EMP.ck=(r.checklist||[]).map(U); EMP.linProd=r.lineaProducto?U(r.lineaProducto.codigo):'';
       /* 18/12/2026: las filas por talla se juntan en líneas por caja + color + Ac/Re (como se digitan) */
-      EMP.lineas=[]; EMP.pend=null;
+      EMP.lineas=[]; EMP.pend=null; EMP.legado=true;
       (r.cajasDetalle||[]).forEach(function(x){ var c=T(x.caja), col=U(x.color), ac=T(x.acRe), tt=U(x.talla), Lx=EMP.lineas[EMP.lineas.length-1];
         if(!Lx || Lx.caja!==c || Lx.color!==col || Lx.acre!==ac || N(Lx.cant[tt])>0){ Lx={caja:c,color:col,acre:ac,cant:{},extra:[],defs:[],arT:{},com:{}}; EMP.lineas.push(Lx); }
         Lx.cant[tt]=N(x.cantidad)||''; if(Lx.extra.indexOf(tt)<0) Lx.extra.push(tt); if(!ac) Lx.arT[tt]=U(x.ar); if(T(x.comentario)) Lx.com[tt]=T(x.comentario);

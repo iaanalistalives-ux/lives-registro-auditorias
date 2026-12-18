@@ -32,6 +32,8 @@ Calidad Manufactura registra aquí sus auditorías. Además, este repo mantiene 
     - Celular: tocar la talla y luego el defecto (frecuentes o buscador), con − / +.
   - Al guardar, cada talla con cantidad es una fila de `cajasDetalle` con `acRe`, `ar` y sus `defectos`. La base, el PDF y la suma general no cambian de forma.
   - Al modificar, las filas se juntan en líneas por caja + color + Ac/Re. Las antiguas sin Ac/Re conservan su A/R y su comentario.
+  - «Prendas revisadas» es siempre la suma de las cantidades por talla (solo lectura), también al modificar una auditoría con detalle por caja (18/12/2026, pedido de Athina). Al modificar no se cambia solo el resultado guardado.
+  - PC: en cada línea, caja, color, Ac/Re, casillas de talla, A/R y ✕ van en la misma base y con 32 px de alto (18/12/2026, pedido de Christian).
   - Estado de la pantalla:
     - PC: `EMP.lineas` manda y `EMP.cajas` se arma de ella.
     - Celular: `S.cjLin` manda y `S.cajasDet` se arma de ella (`S.lineas` es de Cliente). Un borrador antiguo se convierte solo.

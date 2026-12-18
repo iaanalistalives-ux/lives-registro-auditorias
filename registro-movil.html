@@ -2130,11 +2130,12 @@ function hGuardar(){
    Lote y muestra AQL se cuentan en CAJAS; las prendas revisadas son la suma del detalle por caja (si lo llenan).
    Resultado sugerido: con un defecto o una caja en R se marca RECHAZADO; la auditora puede cambiarlo. */
 function empaqueAuto(){
-  if(EDIT||S.tipo!=='EMPAQUE')return;
+  /* 18/12/2026 (Athina): prendas revisadas = suma de las tallas, también al modificar una auditoría con detalle por caja */
+  if(S.tipo!=='EMPAQUE'||(EDIT&&!(S.cjLin||[]).length))return;
   var l=S.cajasDet||[], pr=l.reduce(function(s,x){return s+N(x.cantidad);},0), m=$('muestra');
   if(l.length&&pr>0){S.muestra=pr;m.value=pr;m.readOnly=true;$('lblMuestra').textContent='Prendas revisadas (suma de las cajas)';}
   else{m.readOnly=false;$('lblMuestra').textContent='Prendas revisadas';}
-  if(!S.resManual){var malo=l.length?l.some(function(x){return arFila(x)==='R';}):totalDef()>0;S.resultado=malo?'RECHAZADO':'APROBADO';}
+  if(!EDIT&&!S.resManual){var malo=l.length?l.some(function(x){return arFila(x)==='R';}):totalDef()>0;S.resultado=malo?'RECHAZADO':'APROBADO';}
 }
 /* ---------- modo de la pantalla ---------- */
 function ponerModo(){

@@ -831,6 +831,11 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   #cjTb .tl.R input{border-color:#B42318;background:#FEF3F2;color:#B42318}
   #cjTb .tl.R span{color:#B42318}
   #cjTb select.tlMas{width:72px;min-height:30px;font-size:12px;color:var(--stone)}
+  /* 18/12/2026 (Christian): caja, color, Ac/Re, tallas, A/R y ✕ alineados en la misma base y con la misma altura */
+  #cjTb tr.cjM td{vertical-align:bottom}
+  #cjTb tr.cjM td input,#cjTb tr.cjM td select{box-sizing:border-box;height:32px;min-height:32px;margin:0}
+  #cjTb tr.cjM td.cjAR{line-height:32px}
+  #cjTb tr.cjM td [data-lx]{height:32px}
   #cjTb .tlNo{font-size:12px;color:var(--stone);align-self:center;margin-right:6px}
   #cjTb .cjTp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;background:#FFF8E6;border:1px solid #E8C77A;border-radius:14px;padding:2px 6px;font-size:12px;font-weight:600}
   #cjTb .cjTbt{border:1px solid #C9D6D1;background:#fff;border-radius:10px;min-width:30px;height:26px;font-weight:700;cursor:pointer}
@@ -4082,10 +4087,12 @@ function empTot(){
    Resultado sugerido: con una talla en R se marca RECHAZADO; la auditora puede cambiarlo. */
 function empAuto(){
   if(typeof EMP==='undefined' || !EMP) return;
-  if($('tipo').value!=='EMPAQUE' || editando) { if($('muestra')) $('muestra').readOnly=false; return; }
+  /* 18/12/2026 (Athina): «Prendas revisadas» es siempre la suma de las tallas, también al modificar (si la auditoría tiene detalle por caja) */
+  if($('tipo').value!=='EMPAQUE' || (editando && !(EMP.lineas||[]).length)) { if($('muestra')) $('muestra').readOnly=false; return; }
   var pr=EMP.cajas.reduce(function(s,x){ return s+N(x.cantidad); },0), m=$('muestra');
   if(EMP.cajas.length && pr>0){ if(N(m.value)!==pr){ m.value=pr; } m.readOnly=true; m.title='Suma de las prendas del detalle por caja'; }
   else { m.readOnly=false; m.title=''; }
+  if(editando) return; /* al modificar no se cambia solo el resultado que ya estaba guardado */
   /* 18/12/2026: con tallas, manda el A/R de cada talla (sale del Ac/Re de su línea); sin detalle, cualquier defecto */
   if(!EMP.resManual){ var malo=EMP.cajas.length ? EMP.cajas.some(function(x){ return empArFila(x)==='R'; }) : totalDef()>0;
     var v=malo?'RECHAZADO':'APROBADO'; if($('resultado').value!==v){ $('resultado').value=v; pintarResBtns(); } }

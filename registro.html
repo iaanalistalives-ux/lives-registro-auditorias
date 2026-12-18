@@ -797,6 +797,11 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .cap2.emp .capL .hint{margin-top:1px;}
   .cap2.emp .capL .f[style*="flex"]{display:flex!important;}
   .cap2.emp .capL .prev table{font-size:11.5px;}
+  /* columna angosta: opciones de la OP en dos renglones y tabla de previas sin cortarse */
+  .cap2.emp .capL .opcItem{flex-wrap:wrap;row-gap:2px;column-gap:5px;}
+  .cap2.emp .capL .opcItem .ped{margin-left:0;}
+  .cap2.emp .capL .prev{overflow-x:auto;}
+  .cap2.emp .capL .prev th,.cap2.emp .capL .prev td{padding-left:4px;padding-right:4px;}
   /* 11/12/2026 · Empaque como el FO-234: línea de producto, check list y detalle por caja */
   #wEmpExtra .ckG{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px;margin:4px 0 8px;font-size:12.5px}
   #wEmpExtra .ckG label{display:flex!important;gap:6px;align-items:center;justify-content:flex-start;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px;color:inherit;margin:0;text-align:left}
@@ -1684,7 +1689,7 @@ function limpiarOcultos(){
 
 function aplicarCamposDelTipo(){
   var t=$('tipo').value;
-  var c2=document.querySelector('.cap2'); if(c2) c2.classList.toggle('emp', t==='EMPAQUE');
+  var c2=document.querySelector('.cap2'); if(c2) c2.classList.toggle('emp', t==='EMPAQUE' || t==='CLIENTE'); /* 18/12/2026 (Christian): Cliente con la misma distribución que Empaque */
   TODOS_COND.forEach(function(id){ var e=$(id); if(e) e.style.display='none'; });
   (CAMPOS[t]||[]).forEach(function(id){
     var e=$(id); if(e) e.style.display = (id==='wLicencia'||id==='wReproceso') ? 'inline-flex' : '';

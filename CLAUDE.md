@@ -125,7 +125,7 @@ Bloque `lives-botones` (id `lsBotJs`) en `registro.html`, `programas/subir.html`
 - Las auditorías antiguas que ya tenían varias (44 en la base, la última del 23/11/2026) las conservan al modificarlas: en PC sale «Registrada antes también con: …» y se reenvían; en el celular se reenvían solo con `?editar=`. En un registro nuevo nunca viajan (ni desde un borrador).
 - La base no cambió: `registro_guardar_directo` todavía aceptaría varias si llegan.
 
-## Modificar Líneas y Serv. Inspección (22/12/2026, pedido de Christian para Athina; rama `planta-modificar-reprocesar` hasta su «sube»)
+## Modificar Líneas y Serv. Inspección (22/12/2026, pedido de Christian para Athina; publicado el 22/12/2026)
 - `registro.html?editar=ID` (botón Modificar de Auditorías de Planta): aviso «Cargando la auditoría…» y, si falla, el motivo con «Reintentar»; nunca la hoja vacía. Se ocultan tipos, Por guardar, Buscar y corregir, Limpiar y Guardar todo. Al guardar bien se cierra la ventana (`LSREG.cerrar`) y la tabla se actualiza; si el guardado falla, lo escrito se queda.
 - «Resultado» A · R · R/A con − / + (`#wEdAR`, `ED_RX`), con las reglas de la hoja: sin defectos A; con defectos R o R/A. Viaja como `rxPapel` y lo graba `registro_empaque_extra_` (sin cambios en la base).
 - «¿Salir sin guardar?» sale solo si hubo cambios (`EDI_FOTO`).

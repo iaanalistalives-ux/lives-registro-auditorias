@@ -906,6 +906,15 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .hjAR button.on[data-ar="A"]{background:#0F7A5A;border-color:#0F7A5A;color:#fff}
   .hjAR button.on[data-ar="R"]{background:#B42318;border-color:#B42318;color:#fff}
   .hjAR button.on[data-ar="RA"]{background:#B45309;border-color:#B45309;color:#fff}
+  /* 22/12/2026 (Christian): al modificar Líneas / Serv. Inspección se elige A · R · R/A igual que en la hoja */
+  .edAR{margin:10px 0 0;padding:10px 12px;border:1px solid #DCE5E2;border-radius:9px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .edAR .t{font-size:12px;font-weight:700;color:#33504A}
+  .edAR .hjAR button{height:34px;min-width:44px;font-size:13px}
+  .edAR .hjAR .hjVr button{height:28px;min-width:28px}
+  .ver.rep{background:#FEF6E7;border-color:#B45309;color:#8A4B08}
+  body.edi #btnLimpiar,body.edi #btnEnviar{display:none!important}
+  body.ediSolo #tipoBar,body.ediSolo #cardPend,body.ediSolo #cardBuscar,body.ediSolo #cardLog,body.ediSolo .ayuda2{display:none!important}
+  #edCarga{position:fixed;inset:0;z-index:9000;background:#F1F6F4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:16px;font-weight:600;color:#0E3B36}
   .hjVr{display:inline-flex;align-items:center;gap:2px;font-size:11px;color:#7A4A12;font-weight:700}
   .hjVr button{min-width:22px;height:22px;padding:0}
   .hjPend{display:block;margin-top:3px;font-size:11px;line-height:1.25;color:#92400E;background:#FFF7E6;border-radius:6px;padding:2px 6px;font-weight:600;white-space:normal}
@@ -1234,6 +1243,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
       </div>
 
       <div class="ver ok" id="ver"></div>
+      <div class="edAR" id="wEdAR" style="display:none"></div>
 
       <div class="acciones">
         <button class="btn" id="btnGuardar" type="button">Agregar a la lista <span class="kbd">F2</span></button>
@@ -3064,6 +3074,26 @@ function pintarResBtns(){
   var b=$('resBtns'); if(!b) return; var v=U($('resultado').value);
   Array.prototype.forEach.call(b.children,function(x){ var on=x.dataset.r===v; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on); });
 }
+/* 22/12/2026 (Christian): resultado al modificar Líneas y Serv. Inspección, con las reglas del papel y de la hoja:
+   sin defectos es A; con defectos es R o R/A (reprocesado y aprobado); las veces escriben R/R/A. */
+var ED_RX={rx:'R',vr:1};
+function edCadena(){ return cadenaAR({rx:ED_RX.rx, vr:ED_RX.vr, defs:defs}); }
+function pintarEdAR(){
+  var w=$('wEdAR'); if(!w) return;
+  if(!editando || !TOL0[$('tipo').value]){ w.style.display='none'; w.innerHTML=''; return; }
+  var tot=totalDef(), ar=!tot?'A':(ED_RX.rx==='RA'?'RA':'R');
+  function b(k,x){ return '<button type="button" data-ear="'+k+'" data-ar="'+k+'"'+(ar===k?' class="on"':'')+((k==='A')===(tot>0)?' disabled':'')+'>'+x+'</button>'; }
+  w.style.display='';
+  w.innerHTML='<span class="t">Resultado</span><div class="hjAR">'+b('A','A')+b('R','R')+b('RA','R/A')+
+    (ar==='RA'?'<span class="hjVr" title="Veces que se rechazó antes de aprobarse"><button type="button" data-evr="-1">−</button>'+esc(edCadena())+'<button type="button" data-evr="1">+</button></span>':'')+'</div>'+
+    '<span class="hint" style="margin:0">'+(tot?'R: rechazado · R/A: se reprocesó y se aprobó':'A: sin defectos. Para rechazar, agrega el defecto')+'</span>';
+}
+$('wEdAR').addEventListener('click',function(ev){
+  var b=ev.target.closest('button'); if(!b||b.disabled) return;
+  if(b.dataset.ear) ED_RX.rx=b.dataset.ear==='RA'?'RA':'R';
+  else if(b.dataset.evr) ED_RX.vr=Math.max(1,Math.min(20,ED_RX.vr+(+b.dataset.evr)));
+  veredicto();
+});
 function veredicto(){
   if(typeof empAuto==='function') empAuto();
   pintarResBtns();
@@ -3072,8 +3102,12 @@ function veredicto(){
   if(mu>0 && tot>mu){ h.className='hint err'; h.textContent='Hay más defectuosas ('+tot+') que la muestra ('+mu+').'; }
   else { h.className='hint'; h.textContent = mu>0 ? ((tot/mu*100).toFixed(1)+'% defectuosas') : ''; }
 
+  pintarEdAR();
   if(TOL0[t]){
-    if(tot===0){ v.className='ver ok';
+    if(tot>0 && editando && ED_RX.rx==='RA'){ v.className='ver rep';
+      v.innerHTML='APROBADO REPROCESADO · '+edCadena()+'<span class="exp">Se rechazó con '+tot+' prenda(s) con defecto y se aprobó al reprocesar. '+
+        'Los defectos quedan registrados.</span>'; }
+    else if(tot===0){ v.className='ver ok';
       v.innerHTML='APROBADO<span class="exp">En '+NOMBRE_TIPO[t]+' no se acepta ningún defecto. '+
         'Como no hay ninguno, el sistema aprueba solo.</span>'; }
     else { v.className='ver no';
@@ -4232,11 +4266,13 @@ function itemPorId(idAud){
 }
 
 var EDIT_R=null;   /* lo que se leyó de la auditoría que se está corrigiendo */
-function editar(idAud){
-  if(editando===idAud) return;
+var EDI_FOTO='', EDI_GUARDA=false;
+function editar(idAud, listo){
+  listo=listo||function(){};
+  if(editando===idAud){ listo(''); return; }
   $('hGuardar').className='hint'; $('hGuardar').textContent='Cargando la auditoría…';
   jsonp({accion:'leer', id:idAud}, function(r){
-    if(!r||!r.ok){ $('hGuardar').className='hint err'; $('hGuardar').textContent=(r&&r.error)||'No se pudo cargar.'; return; }
+    if(!r||!r.ok){ $('hGuardar').className='hint err'; $('hGuardar').textContent=(r&&r.error)||'No se pudo cargar.'; listo((r&&r.error)||'No se pudo cargar.'); return; }
     var g=r.registro, t=T(g.TIPO_AUDITORIA)||'LINEAS';
     EDIT_R=r;
     /* 24/09: se carga TODO lo que tiene la auditoría. Antes solo se cargaban
@@ -4244,6 +4280,8 @@ function editar(idAud){
        colores de Cliente) quedaba vacío, y al guardar se podía borrar. */
     editando=null;
     limpiarRegistro(false);
+    ED_RX={rx:r.reprocesada?'RA':'R', vr:Math.max(1,N(g.N_RECHAZOS)||1)};
+    document.body.classList.add('edi');
     editando=idAud;                         /* antes de aplicarTipo: así se ve el formulario, no la hoja */
     $('tipo').value=t;
     aplicarTipo();
@@ -4330,14 +4368,16 @@ function editar(idAud){
       ((esDirecto(t) && t!=='CLIENTE') ? '<button class="mini" type="button" id="btnCambiarOP">🔄 Cambiar OP</button>' : '')+
       '<button class="mini" type="button" id="btnCancelarEd">Cancelar corrección</button>'+
       '<div id="cambioOpAviso" style="display:none;flex-basis:100%"></div>';
-    $('btnCancelarEd').onclick=cancelarEdicion;
+    $('btnCancelarEd').onclick=function(){ if(!cerrarVentanaEd(false)) cancelarEdicion(); };
     if($('btnCambiarOP')) $('btnCambiarOP').onclick=function(){ iniciarCambioOP(r.vinculoReproceso===true); };
     $('btnGuardar').innerHTML='Guardar cambios <span class="kbd">F2</span>';
     $('prev').classList.remove('on');
     $('hGuardar').className='hint';
     $('hGuardar').textContent='Cargada. Los datos del pedido salen de la OP'+($('btnCambiarOP')?': si la OP o el color están mal, usa Cambiar OP.':' y no se cambian aquí.');
     $('lote').focus();
-  }, function(){ $('hGuardar').className='hint err'; $('hGuardar').textContent='Sin conexión.'; });
+    EDI_FOTO=edFoto();
+    listo('');
+  }, function(m){ m=m||'Sin conexión.'; $('hGuardar').className='hint err'; $('hGuardar').textContent=m; listo(m); });
 }
 
 function descPedidoActual(){
@@ -4363,8 +4403,15 @@ function iniciarCambioOP(vinculada){
   $('hGuardar').className='hint'; $('hGuardar').textContent='Escribe la OP correcta y elige su opción.';
   $('op').focus();
 }
+function edFoto(){ try{ return JSON.stringify(cuerpoCorreccionFormulario()); }catch(e){ return ''; } }
+/* Abierta desde «Modificar» de Auditorías de Planta: al terminar se cierra la ventana (si no hay ventana, false). */
+function cerrarVentanaEd(forzar){
+  if(!document.body.classList.contains('ediSolo')) return false;
+  try{ if(window.parent!==window && window.parent.LSREG){ window.parent.LSREG.cerrar(!!forzar); return true; } }catch(e){}
+  return false;
+}
 function cancelarEdicion(){
-  editando=null;
+  editando=null; EDI_FOTO=''; document.body.classList.remove('edi','ediSolo');
   CAMBIO_OP=false; PEDIDO_ANTES='';
   if($('op')){ $('op').readOnly=false; $('op').classList.remove('ro'); }
   $('edicion').className='edicion';
@@ -4410,6 +4457,7 @@ function cuerpoCorreccionFormulario(){
     destinos: destinosR,
     defectos: defs.map(function(d){ return {cod:d.cod, seccion:d.seccion, categoria:d.categoria, subtipo:d.subtipo, nombre:d.nombre, cantidad:d.cantidad}; }),
     usuario: U($('digitador').value),
+    rxPapel: TOL0[t] ? {rechazos: (totalDef()>0&&ED_RX.rx==='RA') ? ED_RX.vr : 1, aprobada: totalDef()>0&&ED_RX.rx==='RA'} : undefined,
     op: CAMBIO_OP ? OP_RESUELTA : '',
     codTela: (CAMBIO_OP && OPS_ACT && OPS_ACT.codTela) ? OPS_ACT.codTela : '',
     descTela: (CAMBIO_OP && OPS_ACT && OPS_ACT.descTela) ? OPS_ACT.descTela : '',
@@ -4419,17 +4467,22 @@ function cuerpoCorreccionFormulario(){
 
 function guardarEdicion(){
   var id=editando;
+  if(EDI_GUARDA) return;
   if(esDirecto($('tipo').value)){
     if(CAMBIO_OP && !confirm('¿Cambiar el pedido de esta auditoría?\n\nAntes: '+PEDIDO_ANTES+'\nAhora: '+descPedidoActual())) return;
     var cuerpo=cuerpoCorreccionFormulario();
     var etqD=U($('grupo').value)+' · '+U($('estilo').value)+' · lote '+N($('lote').value);
-    cancelarEdicion();
+    /* 22/12/2026: el formulario se queda lleno hasta que la base confirma; si falla, no se pierde lo escrito. */
+    EDI_GUARDA=true; $('btnGuardar').disabled=true;
     $('hGuardar').className='hint'; $('hGuardar').textContent='Guardando la corrección…';
     corregirDirecto(id, cuerpo, function(r){
       var it=itemPorId(id);
+      EDI_GUARDA=false; $('btnGuardar').disabled=false;
       if(r.ok){
-        if(it){ it.etiqueta=etqD; it.msg='Corregida'; it.estado='ok'; }
         window.__lsCorr=(window.__lsCorr||0)+1;
+        if(cerrarVentanaEd(true)) return;
+        cancelarEdicion();
+        if(it){ it.etiqueta=etqD; it.msg='Corregida'; it.estado='ok'; }
         $('hGuardar').className='hint ok'; $('hGuardar').textContent='Corregida: '+etqD+' · '+(r.resultado||'');
       } else {
         if(it){ it.estado='err'; it.msg=r.error||'no se pudo corregir'; }
@@ -5736,18 +5789,29 @@ function datosFijos(){
   $(id).addEventListener('change', function(){ guardarLocal('lives_fijo_aud', datosFijos()); });
 });
 /* Los consulta la ventana «+ Registrar» de Resultados de Auditorías (solo leen) */
-window.lsSinGuardar=function(){ return !!(pend.length || cola.some(function(i){ return i.estado==='wait'; }) || T($('op').value)); };
+window.lsSinGuardar=function(){ if(editando) return EDI_GUARDA || edFoto()!==EDI_FOTO; return !!(pend.length || cola.some(function(i){ return i.estado==='wait'; }) || T($('op').value)); };
 window.lsGuardados=function(){ return cola.filter(function(i){ return i.estado==='ok'; }).length + (window.__lsCorr||0); };
 /* 10/12/2026: «Modificar» de Auditorías de Planta abre esta pantalla con ?editar=<id> y carga esa
    auditoría completa en el formulario (la misma corrección de «Buscar y corregir»). */
 (function(){
   var id=''; try{ id=(new URLSearchParams(location.search).get('editar')||'').trim(); }catch(e){}
   if(!/^A\d{12}-\d{3}$/.test(id)) return;
-  var n=0, r=setInterval(function(){
-    if(++n>60){ clearInterval(r); return; }
-    if(!(CAT.personal && CAT.personal.length)) return;
-    clearInterval(r); editar(id);
-  }, 250);
+  /* 22/12/2026: mientras carga (o si falla) no se ve la hoja vacía: aviso y «Reintentar». */
+  document.body.classList.add('ediSolo');
+  var v=document.createElement('div'); v.id='edCarga'; v.setAttribute('role','status'); document.body.appendChild(v);
+  function fallo(m){
+    v.innerHTML='<div>No se pudo cargar la auditoría.</div><div style="font-weight:400;font-size:14px">'+esc(m)+'</div><button type="button" class="btn">Reintentar</button>';
+    v.style.display=''; v.querySelector('button').onclick=intentar;
+  }
+  function intentar(){
+    v.textContent='Cargando la auditoría…';
+    var n=0, r=setInterval(function(){
+      if(++n>60){ clearInterval(r); fallo('No llegaron las listas de la base. Revisa tu conexión.'); return; }
+      if(!(CAT.personal && CAT.personal.length)) return;
+      clearInterval(r); editar(id, function(e){ if(e) fallo(e); else v.style.display='none'; });
+    }, 250);
+  }
+  intentar();
 })();
 window.addEventListener('beforeunload', function(e){
   guardarLocal('lives_fijo_aud', datosFijos());

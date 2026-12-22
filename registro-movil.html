@@ -1275,7 +1275,11 @@ function btnCombo(f,on,attr){
 function editCombo(){var g=EDIT_R.registro||{};return {color:U(g.COLOR),po:U(g.PO),destino:U(g.DESTINO),eCliente:U(g.E_CLIENTE),pedido:N(g.PEDIDO)};}
 
 /* ---------------- auditorías previas del mismo lote ---------------- */
-var tPrev=null;
+var tPrev=null, colPrev='';
+/* 22/12/2026: en Empaque el aviso mira solo los colores de las cajas (con cantidad) y se rehace cuando cambian */
+function colsEmp(){var l=[];if(S.tipo==='EMPAQUE')(S.cajasDet||[]).forEach(function(x){var k=U(x.color);if(k&&l.indexOf(k)<0)l.push(k);});return l;}
+function idsPrev(r){return r?(r.previas||[]).concat(r.rechazosOtraPO||[]).map(function(x){return x.id;}).join(','):'';}
+function sinResp(){S.esReaud='';S.reprocesaDe='';S.motivo='';}
 function revisarPrevias(){
   clearTimeout(tPrev);
   if(EDIT)return;
@@ -1285,20 +1289,23 @@ function revisarPrevias(){
     var c=t==='CLIENTE'?(S.lineas[0]||{}):(S.combo>=0?S.filas[S.combo]:{});
     var po=t==='CLIENTE'?S.lineas.map(function(l){return l.po;}).filter(uniq).join(' + '):U(c.po);
     var de=t==='CLIENTE'?S.lineas.map(function(l){return l.destino;}).filter(uniq).join(' + '):U(c.destino);
-    if(t==='EMPAQUE'||t==='CLIENTE')listo=a.grupo&&a.estilo&&po&&de;
+    var cols=colsEmp();
+    if(t==='EMPAQUE'||t==='CLIENTE')listo=a.grupo&&a.estilo&&po&&de&&(t!=='EMPAQUE'||cols.length);
     else listo=a.grupo&&a.estilo&&N(S.lote)>0&&c.color;
-    if(!listo){S.prev=null;pintarPrev();return;}
-    /* 18/12/2026: en Empaque el color va en las cajas; se busca por OP, PO y destino (todos los colores) */
-    var col=t==='EMPAQUE'?'':U(c.color);
+    if(!listo){S.prev=null;if(t==='EMPAQUE')sinResp();pintarPrev();return;}
+    var col=t==='EMPAQUE'?cols.join(' + '):U(c.color);
     var clave=[t,a.grupo,a.estilo,col,N(S.lote),po,de].join('|');
     rpc('registro_buscar',{p:{tipo:t,grupo:a.grupo,estilo:a.estilo,color:col,lote:N(S.lote),po:po,
-        pedido:t==='CLIENTE'?pedidoTotal():(t==='EMPAQUE'?grupoEmp().reduce(function(s,y){return s+N(y.pedido);},0):N(c.pedido)),proceso:'',op:t==='CLIENTE'?S.cli.map(function(x){return x.op;}).join(' + '):S.op,destino:de}})
+        pedido:t==='CLIENTE'?pedidoTotal():(t==='EMPAQUE'?grupoEmp().reduce(function(s,y){return s+(cols.indexOf(U(y.color))>=0?N(y.pedido):0);},0):N(c.pedido)),proceso:'',op:t==='CLIENTE'?S.cli.map(function(x){return x.op;}).join(' + '):S.op,destino:de}})
       .then(function(r){
         if(!r||!r.ok)return;
+        if(t==='EMPAQUE'&&(S.tipo!==t||colsEmp().join(' + ')!==col))return; /* respuesta de un color que ya cambió */
         var otras=(r.rechazosOtraPO||[]);
-        if(!r.existe&&!otras.length){S.prev=null;}
-        else{ if(!S.prev||S.prev.clave!==clave){S.esReaud='';S.reprocesaDe='';S.motivo='';}
-          r.clave=clave;S.prev=r; }
+        if(!r.existe&&!otras.length){S.prev=null;if(t==='EMPAQUE')sinResp();}
+        else{ /* si solo se sumó un color y las auditorías son las mismas, vale lo que ya contestó */
+          var base=[t,a.grupo,a.estilo,po,de,S.op].join('|'), q=S.prev, sigue=t==='EMPAQUE'&&q&&q.base===base&&idsPrev(q)===idsPrev(r)&&(q.cols||[]).every(function(k){return cols.indexOf(k)>=0;});
+          if(!sigue&&(!q||q.clave!==clave))sinResp();
+          r.clave=clave;r.base=base;r.cols=cols;S.prev=r; }
         pintarPrev();todo(true);
       }).catch(function(){});
   },450);
@@ -1457,6 +1464,7 @@ function cajasDesdeLineas(){
     out.push({caja:L.caja,color:L.color,talla:t,cantidad:q,acre:L.acre,ar:(L.arT||{})[t]||'',comentario:(L.com||{})[t]||'',_li:li,
       defs:(L.defs||[]).filter(function(d){return d.talla===t&&N(d.cantidad)>0;}).map(function(d){return {cod:d.cod,cantidad:N(d.cantidad)};})});});});
   S.cajasDet=out;
+  var cp=S.tipo+'|'+colsEmp().join('+');if(S.tipo==='EMPAQUE'&&cp!==colPrev){colPrev=cp;revisarPrevias();}
 }
 function cajaFalta(x){var f=[];if(!T(x.caja))f.push('n° de caja');if(!x.color)f.push('color');if(!x.talla)f.push('talla');if(!(N(x.cantidad)>0))f.push('cantidad');if(acDe(x)==null&&!x.ar)f.push('Ac/Re');return f;}
 function pintarCajasTot(){

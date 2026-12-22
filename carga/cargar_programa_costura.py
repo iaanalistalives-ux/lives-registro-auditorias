@@ -9,13 +9,18 @@ asi que las reglas no se duplican: si la pantalla cambia, esta carga cambia con 
 Uso (lo corre Claude en la PC; el Excel nunca va a GitHub):
   python -I cargar_programa_costura.py                 -> toma el mas reciente de \\\\serverfs\\mejoras\\PCP\\PROG.COSTURA
   python -I cargar_programa_costura.py "<ruta .xlsm>"  -> un archivo puntual
+  ... --enviar  -> si corresponde publicar, deja las filas en sync_carga_archivo (tabla 'programa_costura', Pg03)
+Cuando se publica (decision de Christian, 22/12/2026): solo si el archivo de la red trae algo distinto a lo que se ve
+y es posterior a la ultima subida de Luisa o de Luz. Si es igual, o si lo de ellas es mas nuevo, no se publica.
+Una sola publicacion pone al dia las dos pantallas, Calidad y Corte (Pg03): se publica DESTINO y la base iguala COSTURA.
 Deja en AD\\datos\\PCP\\programa_costura_listo.json los parametros exactos de prog_publicar y muestra
 el resumen (filas, OPs, fecha, si ya estaba publicado, que cambia frente a lo publicado).
 Claude lo publica desde su conexion a la base firmando como ctalepcio (superusuario), igual que BD04:
   select set_config('request.jwt.claims', (select json_build_object('sub',user_id,'role','authenticated')::text
          from perfiles where usuario='ctalepcio'), true);
   select prog_publicar(p_tipo, p_cols, p_filas, p_total, p_archivo, p_fecha_programa, p_ops_distintas,
-         p_ops_sin_maestro, p_observacion, p_token)   -- con los valores del json
+         p_ops_sin_maestro, p_observacion, p_token)   -- p_cols: programas_cols; p_filas: la fila de espera; lo demas, del json
+  y borra la fila de espera.
 Al publicar corren solas las alertas de cambios de Corte (Pg01), como cuando publica Luisa.
 """
 import sys, os, re, json, glob, shutil, hashlib, datetime, urllib.request
@@ -44,6 +49,19 @@ def get(ruta):
     req = urllib.request.Request(SB + '/rest/v1/' + ruta, headers={'apikey': KEY, 'Authorization': 'Bearer ' + KEY})
     with urllib.request.urlopen(req, timeout=60) as r: return json.loads(r.read().decode('utf-8'))
 
+def publicadas(tipo):
+    out = []
+    while True:
+        lote = get('publico_programas?tipo=eq.%s&select=n,fila&order=n&limit=1000&offset=%d' % (tipo, len(out)))
+        out += lote
+        if len(lote) < 1000: return [f['fila'] for f in out]
+
+def en_espera(nombre, filas):
+    req = urllib.request.Request(SB + '/rest/v1/sync_carga_archivo?select=id', headers={'apikey': KEY, 'Authorization': 'Bearer ' + KEY,
+          'Content-Type': 'application/json', 'Prefer': 'return=representation'},
+          data=json.dumps({'tabla': 'programa_costura', 'archivo': nombre, 'filas': filas, 'usuario': 'ctalepcio'}).encode('utf-8'))
+    with urllib.request.urlopen(req, timeout=60) as r: return json.loads(r.read().decode('utf-8'))[0]['id']
+
 def leer(ruta):
     os.makedirs(SALIDA, exist_ok=True)
     copia = os.path.join(SALIDA, os.path.basename(ruta))
@@ -65,7 +83,8 @@ def leer(ruta):
     return copia, out
 
 def main():
-    ruta = sys.argv[1] if len(sys.argv) > 1 else mas_reciente()
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    ruta = args[0] if args else mas_reciente()
     nombre = os.path.basename(ruta)
     mod = datetime.datetime.fromtimestamp(os.path.getmtime(ruta))
     print('Archivo :', nombre, '· guardado', mod.strftime('%d/%m/%Y %H:%M'))
@@ -75,21 +94,31 @@ def main():
     fecha = o['fecha'] or datetime.date.today().isoformat()
     v = rpc('prog_validar_ops', {'p_ops': o['opsLista']}) or {}
     falt = len(v.get('faltantes') or [])
-    est = get('publico_programas_estado?tipo=eq.DESTINO&select=*')
-    est = est[0] if est else {}
+    est = {e['tipo']: e for e in get('publico_programas_estado?tipo=in.(DESTINO,COSTURA)&select=*')}
     token = 'claude-' + hashlib.sha1(open(copia, 'rb').read()).hexdigest()[:16]
     param = {'p_tipo': 'DESTINO', 'p_cols': o['cols'], 'p_filas': o['filas'], 'p_total': len(o['filas']),
              'p_archivo': nombre, 'p_fecha_programa': fecha, 'p_ops_distintas': o['ops'],
              'p_ops_sin_maestro': falt, 'p_observacion': 'Publicado por Claude con «actualiza reportes»', 'p_token': token}
     dest = os.path.join(SALIDA, 'programa_costura_listo.json')
     json.dump(param, open(dest, 'w', encoding='utf-8'), ensure_ascii=False)
-    ic = o['cols'].index('DESTINO') if 'DESTINO' in o['cols'] else None
     print('Leído   :', len(o['filas']), 'filas ·', o['ops'], 'OPs · fecha del programa', fecha)
-    print('Base    :', est.get('filas'), 'filas publicadas ·', est.get('archivo'), '·', str(est.get('actualizado') or '')[:16])
-    print('Mismo archivo ya publicado' if est.get('archivo') == nombre and est.get('filas') == len(o['filas']) else 'Archivo nuevo para publicar')
+    iguales, ultima = {}, None
+    for tipo, pantalla in (('DESTINO', 'Corte  '), ('COSTURA', 'Calidad')):
+        e = est.get(tipo) or {}
+        iguales[tipo] = publicadas(tipo) == o['filas']
+        print(pantalla + ' :', e.get('filas'), 'filas ·', e.get('usuario'), '·', e.get('fechaHora'), '·',
+              'IGUAL al archivo' if iguales[tipo] else 'distinto al archivo')
+        if e.get('actualizado'):
+            f = datetime.datetime.fromisoformat(e['actualizado'].replace('Z', '+00:00'))
+            ultima = max(ultima, f) if ultima else f
     print('OPs que no están en la base de OPs:', falt)
     if o['faltan']: print('Columnas que faltan:', o['faltan'])
-    print('Listo para publicar:', dest)
+    if all(iguales.values()):
+        print('NO SE PUBLICA: las dos pantallas ya tienen este programa.'); return
+    if not any(iguales.values()) and ultima and mod.astimezone() <= ultima:
+        print('NO SE PUBLICA: la última subida es posterior a este archivo.'); return
+    print('CORRESPONDE PUBLICAR. Parámetros:', dest)
+    if '--enviar' in sys.argv: print('Filas en espera, id', en_espera(nombre, o['filas']))
 
 if __name__ == '__main__':
     main()

@@ -712,6 +712,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .pendTit{font-size:12.5px;font-weight:700;color:#92400E;width:100%;}
   .decid .mini.rep{background:#FEF2F2;border-color:#DC2626;color:#991B1B;}
   .decid .mini.rep:hover{background:#fff;}
+  .otrosEmp{font-size:12.5px;}.otrosEmp summary{cursor:pointer;color:#92400E;font-weight:700;}.otrosEmp .mini{display:block;margin-top:7px;text-align:left;white-space:normal;}
   .ped{background:#fff;border:1px solid #F59E0B;border-radius:7px;padding:7px 11px;
        margin-top:7px;font-size:12.5px;font-weight:400;color:#5F726C;}
   .ped b{color:#92400E;}
@@ -2749,6 +2750,15 @@ function vueltaSiguienteSuelta(){
 }
 function txtVuelta(v){ return v + '.ª' + (v > 1 ? ' reproceso' : ''); }
 
+/* 22/12/2026 (Athina): en Empaque el color va en las cajas. El aviso espera el color, se rehace cuando cambia y solo
+   mira las auditorías de esos colores; antes buscaba sin color y salían las de otro color del mismo pedido. */
+var PREV_EMP=null;
+function empLlave(){ return [$('tipo').value,U($('grupo').value),U($('estilo').value),U($('po').value),U($('destino').value),U($('op')?$('op').value:'')].join('|'); }
+function empCols(c){ return U(c).split(/\s*\+\s*/).filter(Boolean); }
+function empSoltarRep(){
+  if(esReaud==='SI' || reprocesaDe){ $('reproceso').checked=false; modoReproceso(false); empColorCab(); veredicto(); }
+  esReaud=''; reprocesaDe=''; motivoRep='';
+}
 function buscarLote(){
   if(editando) return;   /* en una corrección no se pregunta por auditorías previas del lote */
   var g=U($('grupo').value), e=U($('estilo').value), c=U($('color').value), l=N($('lote').value);
@@ -2757,10 +2767,11 @@ function buscarLote(){
   /* En Empaque, Cliente y Final la llave lleva destino: sin él no se puede
      distinguir un pedido partido, así que se espera a tenerlo. */
   var listo;
-  if(t==='EMPAQUE'||t==='CLIENTE') listo = g&&e&&T($('po').value)&&T($('destino').value);
+  if(t==='EMPAQUE'||t==='CLIENTE') listo = g&&e&&T($('po').value)&&T($('destino').value)&&(t!=='EMPAQUE'||c);
   else if(t==='FINAL') listo = g&&e&&T($('po').value)&&T($('destino').value);
   else listo = g&&e&&l;
-  if(!listo){ $('prev').classList.remove('on'); prevLote=null; esReaud=''; return; }
+  if(!listo){ if(t==='EMPAQUE') empSoltarRep(); PREV_EMP=null; $('prev').classList.remove('on'); prevLote=null; esReaud=''; return; }
+  var llave=empLlave();
   /* Se manda el PROCESO para que el servidor solo devuelva las auditorías previas
      de ese mismo proceso. Un lote pasa por costura, por acabados en el taller y
      por la revisión interna: son tres auditorías distintas del mismo lote, y el
@@ -2772,12 +2783,26 @@ function buscarLote(){
          proceso:procesoTexto(),
          op:U($('op')?$('op').value:''), destino:U($('destino').value)}, function(r){
     if(!r||!r.ok) return;
+    if(t==='EMPAQUE' && (editando || empLlave()!==llave || U($('color').value)!==c)) return;   /* respuesta de un color o pedido que ya cambió */
     prevLote=r;
     var p=$('prev');
     /* Rechazos del mismo lote con la PO o el destino escritos distinto: vienen
        aparte y también hay que preguntar por ellos, incluso si por la llave
        completa no hay ninguna auditoría previa (antes el panel no aparecía). */
     var otras=(r.rechazosOtraPO||[]).map(function(x){ var y={}; for(var k in x) y[k]=x[k]; y.otraPO=true; return y; });
+    if(t==='EMPAQUE'){
+      var ids=(r.previas||[]).concat(otras).map(function(x){ return x.id; }).join(','), a=PREV_EMP, cs=empCols(c);
+      var sigue=a && esReaud && a.llave===llave && a.ids===ids && a.cols.every(function(k){ return cs.indexOf(k)>=0; });
+      PREV_EMP={llave:llave, ids:ids, cols:cs};
+      if(sigue) return;   /* se sumó un color y las auditorías son las mismas: vale lo que ya contestó */
+      empSoltarRep();
+      if(!r.existe && !otras.length){
+        calcularVueltas([]); PEND_ACT=[]; p.classList.remove('on');
+        p.innerHTML='<div class="decid"><div id="otrosRech"></div><span id="decMsg"></span></div>';
+        ofrecerOtrosRechazos([]);
+        return;
+      }
+    }
     if(!r.existe && !otras.length){ p.classList.remove('on'); return; }
     calcularVueltas(r.previas);
     var f=r.previas.map(function(x){
@@ -2798,7 +2823,7 @@ function buscarLote(){
         '</div>';
     }
     p.innerHTML=(r.existe
-        ? ('<b>Ya hay '+r.previas.length+' auditoría(s) de este mismo pedido.</b>'+resumen+
+        ? ('<b>Ya hay '+r.previas.length+' auditoría(s) de este mismo pedido'+(t==='EMPAQUE'?' en '+esc(c):'')+'.</b>'+resumen+
            '<table><thead><tr><th>Fecha</th><th>N.º</th><th>Muestra</th><th>Def.</th><th>Resultado</th><th>Auditora</th></tr></thead>'+
            '<tbody>'+f+'</tbody></table>')
         : '<b>Este lote tiene un rechazo registrado con la PO o el destino escritos distinto.</b>')+
@@ -2841,8 +2866,10 @@ function ofrecerOtrosRechazos(pend){
   var g=U($('grupo').value), e=U($('estilo').value), c=U($('color').value), t=$('tipo').value;
   if(!g || !e) { box.innerHTML=''; return; }
   var ya={}; (pend||[]).forEach(function(x){ ya[String(x.id)]=true; });
-  jsonp({accion:'buscaraud', tipo:t, grupo:g, estilo:e, color:c, resultado:'RECHAZADO', n:30}, function(r){
+  var emp=t==='EMPAQUE', llave=empLlave();
+  jsonp({accion:'buscaraud', tipo:t, grupo:g, estilo:e, color:emp?'':c, resultado:'RECHAZADO', n:30}, function(r){
     if(!r || !r.ok) return;
+    if(emp && (empLlave()!==llave || U($('color').value)!==c)) return;
     /* Mismo grupo y estilo; el color igual va primero, pero un color escrito distinto
        ya no deja a la digitadora sin su rechazo. */
     var otros=(r.filas||[]).filter(function(x){
@@ -2855,6 +2882,7 @@ function ofrecerOtrosRechazos(pend){
     otros=otros.slice(0,8);
     if(!otros.length){ box.innerHTML=''; return; }
     OTROS_RECH=otros;
+    if(emp){ pintarOtrosEmp(box, otros, empCols(c)); return; }
     box.innerHTML='<div class="pendTit" style="margin-top:8px">¿Es el reproceso de otro rechazo de '+esc(g)+' · '+esc(e)+'? Toca el suyo:</div>'+
       otros.map(function(x,i){
         return '<button type="button" class="mini rep" data-otro="'+i+'">Sí, es el reproceso del rechazo del '+esc(x.fecha)+
@@ -2871,6 +2899,24 @@ function ofrecerOtrosRechazos(pend){
   }, function(){});
 }
 var OTROS_RECH=[];
+/* 22/12/2026: en Empaque estos rechazos van cerrados en una línea y dicen si son de otro color o ya tienen su reproceso */
+function pintarOtrosEmp(box, otros, cols){
+  var hechos={}; ((prevLote&&prevLote.previas)||[]).forEach(function(x){ if(x.reprocesada) hechos[String(x.id)]=true; });
+  var hayOtroCol=false, hayMismo=false;
+  var bs=otros.map(function(x,i){
+    var mismo=empCols(x.color).some(function(k){ return cols.indexOf(k)>=0; });
+    if(mismo) hayMismo=true; else hayOtroCol=true;
+    var nota=!mismo?'otro color':(hechos[String(x.id)]?'ya tiene su reproceso':'');
+    return '<button type="button" class="mini" data-otro="'+i+'">Es el reproceso del rechazo del '+esc(x.fecha)+
+      (x.color?(' · '+esc(x.color)):'')+(x.auditor?(' · '+esc(x.auditor)):'')+(x.lote?(' · lote '+x.lote):'')+
+      (x.po?(' · PO '+esc(x.po)):'')+(nota?(' · <b>⚠ '+nota+'</b>'):'')+'</button>';
+  }).join('');
+  box.innerHTML='<details class="otrosEmp"><summary>Ver '+(hayOtroCol?(hayMismo?'otros rechazos de este estilo':'rechazos de otros colores'):'otros rechazos de este color')+' ('+otros.length+')</summary>'+bs+
+    ($('btnNoRea')?'':'<button type="button" class="mini" id="btnNoRea">Es una auditoría nueva</button>')+'</details>';
+  Array.prototype.forEach.call(box.querySelectorAll('[data-otro]'), function(b){ b.onclick=function(){ elegirReproceso(OTROS_RECH[+b.dataset.otro]); }; });
+  if(box.querySelector('#btnNoRea')) $('btnNoRea').onclick=function(){ marcarTandaNueva((prevLote&&prevLote.siguienteParcial)||1); };
+  $('prev').classList.add('on');
+}
 
 /* Marcado como reproceso, el registro es la misma auditoría revisada de nuevo:
    los datos de identificación ya están en la anterior. Se ocultan para que solo
@@ -2933,7 +2979,7 @@ function reprocesoSinOrigen(){
 
 function marcarTandaNueva(n){
   reprocesaDe=''; motivoRep=''; esReaud='NO';
-  $('reproceso').checked=false; modoReproceso(false);
+  $('reproceso').checked=false; modoReproceso(false); empColorCab();   /* el pedido se vuelve a llenar en Empaque */
   $('decMsg').innerHTML='<b>1.ª auditoría de este lote</b> — tanda '+n+' del pedido. '+
     'Son prendas distintas: suma lote. El número sube solo si este lote se rechaza y vuelve reprocesado.';
   veredicto();
@@ -3938,6 +3984,7 @@ function empColorCab(){
   var po=U($('po').value), de=U($('destino').value), ped=0, hay=false;
   empFilasOp().forEach(function(r){ if((!po||U(r.po)===po) && (!de||U(r.destino)===de) && (!l.length||l.indexOf(U(r.color))>=0)){ var q=N(r.pedido); if(q){ ped+=q; hay=true; } } });
   if(hay && $('pedido')) $('pedido').value=ped;
+  if(empColorCab.ult!==v){ empColorCab.ult=v; setTimeout(buscarLote,0); }   /* el aviso de auditorías previas sigue al color */
 }
 /* Ac/Re de la fila: «0/1» = se acepta con 0 defectos y se rechaza con 1. La fila sale R si sus defectos pasan el Ac. */
 var ACRE_OPC=['0/1','0/2','1/2','1/3','2/3','3/4'];
@@ -4241,7 +4288,7 @@ function limpiarRegistro(exito){
   reprocesaDe=''; motivoRep=''; PEND_ACT=[];
   if($('audTaller')) $('audTaller').value='';
   ['lnColor','lnEcli','lnPo'].forEach(function(id){ var e=$(id); if(e) e.value=''; });
-  prevLote=null; esReaud=''; OPS_ACT=null;
+  prevLote=null; esReaud=''; OPS_ACT=null; PREV_EMP=null; empColorCab.ult='';
   if($('opcOps')) $('opcOps').style.display='none';
   /* La siguiente auditoría también sale de la OP: si fue un guardado y la OP sigue
      escrita, se vuelven a ofrecer sus opciones; si se limpió a mano, se borra la OP. */

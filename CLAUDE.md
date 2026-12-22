@@ -129,3 +129,5 @@ Bloque `lives-botones` (id `lsBotJs`) en `registro.html`, `programas/subir.html`
 - `registro.html?editar=ID` (botón Modificar de Auditorías de Planta): aviso «Cargando la auditoría…» y, si falla, el motivo con «Reintentar»; nunca la hoja vacía. Se ocultan tipos, Por guardar, Buscar y corregir, Limpiar y Guardar todo. Al guardar bien se cierra la ventana (`LSREG.cerrar`) y la tabla se actualiza; si el guardado falla, lo escrito se queda.
 - «Resultado» A · R · R/A con − / + (`#wEdAR`, `ED_RX`), con las reglas de la hoja: sin defectos A; con defectos R o R/A. Viaja como `rxPapel` y lo graba `registro_empaque_extra_` (sin cambios en la base).
 - «¿Salir sin guardar?» sale solo si hubo cambios (`EDI_FOTO`).
+
+Empaque, aviso de auditorías previas (22/12/2026, caso de Athina): espera el color de las cajas, se rehace cuando cambia y busca solo esos colores. Los rechazos de otro color o ya reprocesados van cerrados en una línea («Ver rechazos de otros colores»). Al tocar «Es una auditoría nueva» el pedido ya no se vacía.

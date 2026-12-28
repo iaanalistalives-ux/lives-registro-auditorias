@@ -966,6 +966,38 @@ function celda(ws, r, c){
   return ws[addr];
 }
 
+/* Ce09 (28/12/2026): en qué línea va cada estilo de la planta y qué días, de la pestaña LIVES del mismo archivo.
+   La usa «Programar graduación» de Cambio de estilo. Nunca detiene la publicación: si no se puede leer, se avisa. */
+function leerLineas(wb){
+  var ws = wb.Sheets['LIVES'];
+  if(!ws || !ws['!ref']) return {error:'el archivo no trae la pestaña LIVES'};
+  var rng = XLSX.utils.decode_range(ws['!ref']), v = function(r, c){ var x = celda(ws, r, c); return x && x.t !== 'e' ? x.v : null; };
+  var may = function(x){ return limpia(x).toUpperCase(); }, h = -1, col = {}, dias = [], r, c, t;
+  for(r = 0; r <= Math.min(14, rng.e.r) && h < 0; r++){
+    col = {};
+    for(c = 0; c <= rng.e.c; c++){ t = may(v(r, c)); if(/^(GRUPO|ESTILO|COLOR|CANTIDAD)$/.test(t) && col[t] === undefined) col[t] = c; }
+    if(col.GRUPO !== undefined && col.ESTILO !== undefined && col.COLOR !== undefined) h = r;
+  }
+  if(h < 0 || col.CANTIDAD === undefined) return {error:'la pestaña LIVES cambió sus títulos'};
+  for(c = 0; c <= rng.e.c; c++){ t = v(h, c); if(typeof t === 'number' && t > 40000 && serialAISO(t)) dias.push([c, serialAISO(t)]); }
+  if(dias.length < 7) return {error:'la pestaña LIVES no trae los días en los títulos'};
+  var linea = '', filas = [], lineas = 0, ent = 0;
+  for(r = h + 1; r <= rng.e.r; r++){
+    t = may(v(r, 0));
+    var m = /^L[IÍ]NEA\s*(\d+)/.exec(t);
+    if(m){ if(t.indexOf('YOSATEX') >= 0) break; linea = m[1]; lineas++; continue; }   /* desde YOSATEX son talleres */
+    var est = may(v(r, col.ESTILO));
+    if(!est || !linea) continue;
+    var d = dias.filter(function(x){ var n = v(r, x[0]); return typeof n === 'number' && n > 0; }).map(function(x){ return x[1]; }).sort();
+    var ant = filas[filas.length - 1], cant = v(r, col.CANTIDAD);
+    if(!ant || ant.linea !== linea || ant.estilo !== est) ent++;       /* sale y vuelve a la línea = otra entrada */
+    filas.push({linea:linea, estilo:est, grupo:may(v(r, col.GRUPO)), color:may(v(r, col.COLOR)),
+                cantidad: typeof cant === 'number' ? Math.round(cant) : null,
+                inicio: d[0] || null, fin: d[d.length - 1] || null, entrada: ent, orden: filas.length + 1});
+  }
+  return filas.length ? {filas:filas, lineas:lineas} : {error:'no se encontraron las líneas de la planta en la pestaña LIVES'};
+}
+
 function leerPrograma(wb, tipo){
   var def = DEF[tipo];
   var ws = wb.Sheets[def.hoja];
@@ -1210,6 +1242,7 @@ function procesar(tipo, file){
     try{
       var wb = XLSX.read(new Uint8Array(ev.target.result), {type:'array', cellDates:false});
       out = leerPrograma(wb, tipo);
+      if(esCos(tipo)){ try{ out.lineas = leerLineas(wb); }catch(e2){ out.lineas = {error:'la pestaña LIVES no se pudo leer'}; } }
     }catch(err){
       LEIDO[tipo] = null;
       drop.classList.remove('listo');
@@ -1272,6 +1305,7 @@ function pintarResumen(tipo){
        '<span class="chip">OP distintas <b>' + out.opsDistintas + '</b></span>' +
        '<span class="chip">' + (esCos(tipo) ? 'Talleres' : 'Proveedores') + ' <b>' + Object.keys(talleres).length + '</b></span>' +
        '<span class="chip">Bloques <b>' + Object.keys(responsables).length + '</b></span>' +
+       (out.lineas && out.lineas.filas ? '<span class="chip">Líneas de la planta <b>' + out.lineas.lineas + '</b></span>' : '') +
        (out.errores ? '<span class="chip">Celdas con error <b>' + out.errores + '</b></span>' : '') +
        '</div>';
 
@@ -1326,6 +1360,11 @@ function pintarResumen(tipo){
   if(out.errores){
     avisos.push(['', out.errores + ' celdas con error de fórmula en el Excel',
       'Se guardan vacías. Vienen así del archivo original: aquí no se corrigen.']);
+  }
+
+  if(out.lineas && out.lineas.error){
+    avisos.push(['', 'No se pudieron leer las líneas de la planta',
+      'No detiene la publicación: ' + out.lineas.error + '. En Cambio de estilo quedan las líneas de la subida anterior.']);
   }
 
   h += '<div class="avisos">';
@@ -1414,11 +1453,17 @@ function publicar(tipo){
   }).then(function(r){
     if(!r || !r.ok) throw new Error('respuesta inesperada de la base de datos');
     out.publicado = true;
-    return cargarEstado(), r;
+    cargarEstado();
+    if(!out.lineas || !out.lineas.filas) return r;
+    /* las líneas van con la misma subida; un reintento no las duplica (mismo identificador) */
+    var enviar = function(){ return sbRpc('prog_lineas_publicar', {p_filas: out.lineas.filas, p_token: out.envio}); };
+    return enviar()['catch'](enviar).then(function(l){ r.lineas = l; return r; }, function(e){ r.lineas = {ok:false, error:String(e && e.message || e)}; return r; });
   }).then(function(r){
     msg.innerHTML = '<b style="color:#0F7A5A">Publicado' + (r.duplicado ? ' (ya estaba publicado)' : '') +
                     '.</b> ' + r.filas + ' filas · el programa anterior (' + r.filasAntes +
-                    ' filas) quedó guardado. ' + (tipo === 'DESTINO' ? 'Ya se ve en Corte (Abastecimiento y Alertas).' : 'Las auditoras ya lo ven.');
+                    ' filas) quedó guardado. ' + (tipo === 'DESTINO' ? 'Ya se ve en Corte (Abastecimiento y Alertas).' : 'Las auditoras ya lo ven.') +
+                    (!r.lineas ? '' : r.lineas.ok ? (r.lineas.cargado === false ? '' : ' Líneas de la planta actualizadas en Cambio de estilo.')
+                      : ' <span style="color:#B45309;font-weight:700">Las líneas de la planta no se actualizaron: ' + r.lineas.error + '</span>');
   })['catch'](function(err){
     btn.disabled = false;
     msg.innerHTML = '<span style="color:#DC2626;font-weight:700">No se pudo publicar: ' +

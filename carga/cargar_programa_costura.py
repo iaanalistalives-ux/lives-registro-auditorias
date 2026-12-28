@@ -12,6 +12,9 @@ Uso (lo corre Claude en la PC; el Excel nunca va a GitHub):
   ... --enviar  -> si corresponde publicar, deja las filas en sync_carga_archivo (tabla 'programa_costura', Pg03)
 Cuando se publica (decision de Christian, 22/12/2026): solo si el archivo de la red trae algo distinto a lo que se ve
 y es posterior a la ultima subida de Luisa o de Luz. Si es igual, o si lo de ellas es mas nuevo, no se publica.
+Las lineas de la planta (pestana LIVES, Ce09, 28/12/2026) van con la misma publicacion: si DESTINO es igual pero cambiaron
+las lineas, tambien se publica. Se envian justo despues, con el mismo token y la misma sesion:
+  select prog_lineas_publicar(<filas de la fila de espera de lineas>, p_token)
 Una sola publicacion pone al dia las dos pantallas, Calidad y Corte (Pg03): se publica DESTINO y la base iguala COSTURA.
 Deja en AD\\datos\\PCP\\programa_costura_listo.json los parametros exactos de prog_publicar y muestra
 el resumen (filas, OPs, fecha, si ya estaba publicado, que cambia frente a lo publicado).
@@ -56,6 +59,13 @@ def publicadas(tipo):
         out += lote
         if len(lote) < 1000: return [f['fila'] for f in out]
 
+def lineas_iguales(filas):
+    c = get('cest_pcp_cargas?select=id&order=id.desc&limit=1')
+    if not c: return False
+    k = ['linea_pcp','estilo','grupo','color','cantidad','inicio','fin','entrada','orden']
+    b = get('cest_pcp_filas?carga_id=eq.%d&select=%s&order=orden' % (c[0]['id'], ','.join(k)))
+    return [[x[i] for i in k] for x in b] == [[f['linea' if i == 'linea_pcp' else i] for i in k] for f in filas]
+
 def en_espera(nombre, filas):
     req = urllib.request.Request(SB + '/rest/v1/sync_carga_archivo?select=id', headers={'apikey': KEY, 'Authorization': 'Bearer ' + KEY,
           'Content-Type': 'application/json', 'Prefer': 'return=representation'},
@@ -77,7 +87,7 @@ def leer(ruta):
         pg.wait_for_function('LEIDO.DESTINO && LEIDO.DESTINO.filas', timeout=120000)
         out = pg.evaluate('''() => { const o=LEIDO.DESTINO, d=DEF.DESTINO;
             return {cols:d.orden, filas:o.filas.map(f=>d.orden.map(c=>(f[c]===undefined||f[c]===null)?'':f[c])),
-                    fecha:o.fechaArchivo||'', ops:o.opsDistintas||0, faltan:(o.faltan||[]), hoja:o.hoja,
+                    fecha:o.fechaArchivo||'', lineas:o.lineas||null, ops:o.opsDistintas||0, faltan:(o.faltan||[]), hoja:o.hoja,
                     opsLista:[...new Set(o.filas.map(f=>String(f.OP||'')).filter(Boolean))]}; }''')
         b.close()
     return copia, out
@@ -112,13 +122,20 @@ def main():
             f = datetime.datetime.fromisoformat(e['actualizado'].replace('Z', '+00:00'))
             ultima = max(ultima, f) if ultima else f
     print('OPs que no están en la base de OPs:', falt)
+    L = o['lineas'] or {}
+    if L.get('filas'):
+        iguales['LINEAS'] = lineas_iguales(L['filas'])
+        print('Líneas  :', L['lineas'], 'líneas ·', len(L['filas']), 'filas ·', 'IGUAL al archivo' if iguales['LINEAS'] else 'distinto al archivo')
+    else: print('AVISO   : no se leyeron las líneas de la planta:', L.get('error'))
     if o['faltan']: print('Columnas que faltan:', o['faltan'])
     if all(iguales.values()):
-        print('NO SE PUBLICA: las dos pantallas ya tienen este programa.'); return
+        print('NO SE PUBLICA: las dos pantallas y las líneas ya tienen este programa.'); return
     if not any(iguales.values()) and ultima and mod.astimezone() <= ultima:
         print('NO SE PUBLICA: la última subida es posterior a este archivo.'); return
     print('CORRESPONDE PUBLICAR. Parámetros:', dest)
-    if '--enviar' in sys.argv: print('Filas en espera, id', en_espera(nombre, o['filas']))
+    if '--enviar' in sys.argv:
+        print('Filas en espera, id', en_espera(nombre, o['filas']))
+        if L.get('filas'): print('Líneas en espera, id', en_espera(nombre + ' · LINEAS', L['filas']))
 
 if __name__ == '__main__':
     main()
